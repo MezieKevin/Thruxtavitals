@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { getAppSetting } from "@/lib/appSettings";
+import { cloudinaryFolder } from "@/lib/runtimeEnv";
 
 export async function getCloudinaryConfig() {
   const cloudName = await getAppSetting("cloudinary_cloud_name");
@@ -28,7 +29,7 @@ export async function uploadImageToCloudinary(
   }
 
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const folder = "thruxta-vitals";
+  const folder = cloudinaryFolder();
   const params = { folder, timestamp };
   const signature = signParams(params, config.apiSecret);
 

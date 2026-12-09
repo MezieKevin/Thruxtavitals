@@ -1,6 +1,16 @@
 import { getAppSetting } from "@/lib/appSettings";
+import { shouldSendOutbound } from "@/lib/runtimeEnv";
 
 type SendResult = { sent: boolean; error?: string };
+
+function outboundBlocked(): SendResult | null {
+  if (shouldSendOutbound()) return null;
+  return {
+    sent: false,
+    error:
+      "Held on local — WhatsApp not sent. Set ALLOW_LOCAL_OUTBOUND=1 to send from this machine.",
+  };
+}
 
 async function credentials() {
   const token = await getAppSetting("whatsapp_token");
@@ -42,6 +52,9 @@ export async function sendWhatsAppCloud(
   to: string,
   body: string,
 ): Promise<SendResult> {
+  const blocked = outboundBlocked();
+  if (blocked) return blocked;
+
   const auth = await credentials();
   if (!auth) {
     return { sent: false, error: "WhatsApp Cloud API is not configured" };
@@ -61,6 +74,9 @@ export async function sendWhatsAppOrderTemplate(
   to: string,
   params: string[],
 ): Promise<SendResult> {
+  const blocked = outboundBlocked();
+  if (blocked) return blocked;
+
   const auth = await credentials();
   const templateName = await getAppSetting("whatsapp_order_template");
   if (!auth || !templateName) {

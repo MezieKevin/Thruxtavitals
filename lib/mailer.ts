@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { getAppSetting } from "@/lib/appSettings";
 import { prisma } from "@/lib/db";
 import type { EmailContent } from "@/lib/emailTemplates";
+import { isLocalRuntime, shouldSendOutbound } from "@/lib/runtimeEnv";
 import {
   adminLoginAlertEmail,
   broadcastEmail,
@@ -100,6 +101,18 @@ export async function deliverEmail(id: string): Promise<void> {
     return;
   }
 
+  if (!shouldSendOutbound()) {
+    await prisma.emailMessage.update({
+      where: { id },
+      data: {
+        status: "queued",
+        error:
+          "Held on local — not sent to production SMTP. Set ALLOW_LOCAL_OUTBOUND=1 to send from this machine.",
+      },
+    });
+    return;
+  }
+
   try {
     const transporter = nodemailer.createTransport({
       host: smtp.host,
@@ -114,10 +127,14 @@ export async function deliverEmail(id: string): Promise<void> {
     if (message.listUnsubscribe) {
       headers["List-Unsubscribe"] = `<${message.listUnsubscribe}>`;
     }
+    const subject =
+      isLocalRuntime() && !message.subject.startsWith("[LOCAL]")
+        ? `[LOCAL] ${message.subject}`
+        : message.subject;
     await transporter.sendMail({
       from: smtp.from,
       to: message.to,
-      subject: message.subject,
+      subject,
       text: message.body,
       html: message.html || undefined,
       headers,

@@ -1,0 +1,18 @@
+---
+description: Require explicit user permission before git push or Railway changes
+alwaysApply: true
+---
+
+# Ask before git push or Railway
+
+Never run these without the user clearly saying yes in the current turn:
+
+- `git push`, `git push --force`, or any command that publishes commits to a remote
+- Railway deploy/redeploy, `railway up`, variable changes that trigger a deploy, adding/removing services, TCP proxies, or other production infrastructure changes
+
+Allowed without asking:
+
+- Local work: edits, `git status` / `diff` / `log`, local commits **only if** the user asked to commit
+- Read-only Railway inspection (`railway status`, `logs`, `variable list` names only)
+
+When a push or Railway change is ready, ask first in one short question and wait for approval.
