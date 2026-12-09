@@ -1,3 +1,4 @@
+import { lookup as dnsLookup } from "node:dns/promises";
 import nodemailer from "nodemailer";
 import { getAppSetting } from "@/lib/appSettings";
 import { prisma } from "@/lib/db";
@@ -159,24 +160,32 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
     (port, index, all) => Number.isFinite(port) && port > 0 && all.indexOf(port) === index,
   );
 
+  // Prefer IPv4 — Railway/cloud often ETIMEDOUT on Zoho over IPv6 while local Mac works.
+  let connectHost = smtp.host;
+  try {
+    const v4 = await dnsLookup(smtp.host, { family: 4 });
+    if (v4?.address) connectHost = v4.address;
+  } catch {
+    /* keep hostname if IPv4 lookup fails */
+  }
+
   let lastError: unknown = null;
   for (const port of ports) {
     try {
       const transporter = nodemailer.createTransport({
-        host: smtp.host,
+        host: connectHost,
         port,
         secure: port === 465,
         auth: {
           user: smtp.user,
           pass: smtp.pass,
         },
-        // Nodemailer/Node: prefer IPv4 for outbound SMTP from Railway/etc.
-        family: 4,
         connectionTimeout: 15_000,
         greetingTimeout: 15_000,
         socketTimeout: 25_000,
         tls: {
           minVersion: "TLSv1.2",
+          // Keep SNI on the original hostname when connecting via IPv4 address.
           servername: smtp.host,
         },
       });
@@ -198,6 +207,7 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
       logError("email.deliver.attempt", error, {
         emailId: id,
         host: smtp.host,
+        connectHost,
         port,
         to: message.to,
       });
