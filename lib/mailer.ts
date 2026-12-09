@@ -16,7 +16,17 @@ import {
 
 type Line = { name: string; qty: number; lineTotalNgn: number };
 
-async function smtpConfig() {
+type SmtpConfig = {
+  host: string;
+  user: string;
+  pass: string;
+  port: number;
+  from: string;
+};
+
+type MailFrom = { email: string; name: string };
+
+async function smtpConfig(): Promise<SmtpConfig | null> {
   const host = await getAppSetting("smtp_host");
   const user = await getAppSetting("smtp_user");
   const pass = await getAppSetting("smtp_pass");
@@ -25,6 +35,75 @@ async function smtpConfig() {
   const port = Number(portRaw || 587);
   if (!host || !user || !pass) return null;
   return { host, user, pass, port, from };
+}
+
+function parseMailFrom(raw: string): MailFrom | null {
+  const value = raw.trim();
+  if (!value) return null;
+  const angled = value.match(/^(.+?)\s*<([^>]+)>$/);
+  if (angled) {
+    const email = angled[2].trim();
+    const name = angled[1].trim().replace(/^["']|["']$/g, "");
+    if (!email.includes("@")) return null;
+    return { email, name: name || "Thruxta Vitals" };
+  }
+  if (!value.includes("@")) return null;
+  return { email: value, name: "Thruxta Vitals" };
+}
+
+async function resolveMailFrom(smtp: SmtpConfig | null): Promise<MailFrom | null> {
+  const configured = parseMailFrom(await getAppSetting("mail_from"));
+  if (configured) return configured;
+  if (smtp?.from) return parseMailFrom(smtp.from);
+  if (smtp?.user) return parseMailFrom(smtp.user);
+  return null;
+}
+
+async function sendViaBrevo(input: {
+  apiKey: string;
+  from: MailFrom;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  headers: Record<string, string>;
+}): Promise<void> {
+  const body: Record<string, unknown> = {
+    sender: { email: input.from.email, name: input.from.name },
+    to: [{ email: input.to }],
+    subject: input.subject,
+    textContent: input.text,
+  };
+  if (input.html.trim()) body.htmlContent = input.html;
+  if (Object.keys(input.headers).length > 0) body.headers = input.headers;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        "api-key": input.apiKey,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const raw = await response.text();
+    if (!response.ok) {
+      let detail = raw.slice(0, 500);
+      try {
+        const parsed = JSON.parse(raw) as { message?: string; code?: string };
+        detail = [parsed.code, parsed.message].filter(Boolean).join(" · ") || detail;
+      } catch {
+        /* keep raw */
+      }
+      throw new Error(`Brevo ${response.status}: ${detail || response.statusText}`);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** @deprecated Prefer customerOrderEmail from emailTemplates */
@@ -115,11 +194,51 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
     const error = logFailure("email.deliver", "Email message not found", { emailId: id });
     return { status: "failed", error };
   }
+
+  const providerRaw = (await getAppSetting("email_provider")).trim().toLowerCase();
+  const brevoApiKey = await getAppSetting("brevo_api_key");
   const smtp = await smtpConfig();
-  if (!smtp) {
+  const provider: "brevo" | "zoho" =
+    providerRaw === "zoho" || providerRaw === "smtp"
+      ? "zoho"
+      : providerRaw === "brevo"
+        ? "brevo"
+        : brevoApiKey
+          ? "brevo"
+          : "zoho";
+
+  const from = await resolveMailFrom(smtp);
+
+  if (provider === "brevo" && !brevoApiKey) {
     const error = logFailure(
       "email.deliver",
-      "SMTP is not configured (set host, user, and password under Account → Integrations)",
+      "Brevo is selected but no API key is set (Account → Integrations)",
+      { emailId: id, kind: message.kind, to: message.to, orderId: message.orderId || "" },
+    );
+    await prisma.emailMessage.update({
+      where: { id },
+      data: { status: "queued", error },
+    });
+    return { status: "queued", error };
+  }
+
+  if (provider === "zoho" && !smtp) {
+    const error = logFailure(
+      "email.deliver",
+      "Zoho SMTP is selected but host/user/password are missing (Account → Integrations)",
+      { emailId: id, kind: message.kind, to: message.to, orderId: message.orderId || "" },
+    );
+    await prisma.emailMessage.update({
+      where: { id },
+      data: { status: "queued", error },
+    });
+    return { status: "queued", error };
+  }
+
+  if (!from) {
+    const error = logFailure(
+      "email.deliver",
+      "From address missing (set Mail from under Account → Integrations)",
       { emailId: id, kind: message.kind, to: message.to, orderId: message.orderId || "" },
     );
     await prisma.emailMessage.update({
@@ -131,7 +250,7 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
 
   if (!shouldSendOutbound()) {
     const error =
-      "Held on local — not sent to production SMTP. Set ALLOW_LOCAL_OUTBOUND=1 to send from this machine.";
+      "Held on local — not sent. Set ALLOW_LOCAL_OUTBOUND=1 to send from this machine.";
     logFailure("email.deliver", error, {
       emailId: id,
       kind: message.kind,
@@ -154,13 +273,57 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
       ? `[LOCAL] ${message.subject}`
       : message.subject;
 
-  // Prefer configured port, then the other common Zoho/SMTP port.
-  // Force IPv4 — cloud hosts often ETIMEDOUT on Zoho over IPv6 while local Mac works.
+  if (provider === "brevo") {
+    try {
+      await sendViaBrevo({
+        apiKey: brevoApiKey,
+        from,
+        to: message.to,
+        subject,
+        text: message.body,
+        html: message.html || "",
+        headers,
+      });
+      await prisma.emailMessage.update({
+        where: { id },
+        data: { status: "sent", error: "", sentAt: new Date() },
+      });
+      return { status: "sent", error: "" };
+    } catch (error) {
+      const text = logError("email.deliver", error, {
+        emailId: id,
+        kind: message.kind,
+        to: message.to,
+        from: from.email,
+        provider: "brevo",
+        orderId: message.orderId || "",
+        subject: message.subject,
+      });
+      await prisma.emailMessage.update({
+        where: { id },
+        data: { status: "failed", error: text.slice(0, 1000) },
+      });
+      return { status: "failed", error: text.slice(0, 1000) };
+    }
+  }
+
+  if (!smtp) {
+    const error = logFailure("email.deliver", "SMTP is not configured", {
+      emailId: id,
+      kind: message.kind,
+      to: message.to,
+    });
+    await prisma.emailMessage.update({
+      where: { id },
+      data: { status: "queued", error },
+    });
+    return { status: "queued", error };
+  }
+
   const ports = [smtp.port, smtp.port === 465 ? 587 : 465].filter(
     (port, index, all) => Number.isFinite(port) && port > 0 && all.indexOf(port) === index,
   );
 
-  // Prefer IPv4 — Railway/cloud often ETIMEDOUT on Zoho over IPv6 while local Mac works.
   let connectHost = smtp.host;
   try {
     const v4 = await dnsLookup(smtp.host, { family: 4 });
@@ -185,12 +348,11 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
         socketTimeout: 25_000,
         tls: {
           minVersion: "TLSv1.2",
-          // Keep SNI on the original hostname when connecting via IPv4 address.
           servername: smtp.host,
         },
       });
       await transporter.sendMail({
-        from: smtp.from,
+        from: `${from.name} <${from.email}>`,
         to: message.to,
         subject,
         text: message.body,
@@ -218,12 +380,12 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
     emailId: id,
     kind: message.kind,
     to: message.to,
-    from: smtp.from,
+    from: from.email,
     host: smtp.host,
     port: smtp.port,
     orderId: message.orderId || "",
     subject: message.subject,
-    note: "Local .env SMTP can work while Railway times out — check Integrations on www and network/IPv6.",
+    note: "Prefer Brevo API on Railway — Zoho SMTP often times out from cloud hosts.",
   });
   await prisma.emailMessage.update({
     where: { id },

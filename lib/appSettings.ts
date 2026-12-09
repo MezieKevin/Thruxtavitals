@@ -7,6 +7,8 @@ export const APP_SETTING_KEYS = [
   "whatsapp_notify_to",
   "whatsapp_order_template",
   "whatsapp_order_template_lang",
+  "email_provider",
+  "brevo_api_key",
   "smtp_host",
   "smtp_port",
   "smtp_user",
@@ -22,6 +24,7 @@ export type AppSettingKey = (typeof APP_SETTING_KEYS)[number];
 
 const SECRET_KEYS = new Set<AppSettingKey>([
   "whatsapp_token",
+  "brevo_api_key",
   "smtp_pass",
   "cloudinary_api_key",
   "cloudinary_api_secret",
@@ -33,6 +36,8 @@ const ENV_FALLBACK: Record<AppSettingKey, string | undefined> = {
   whatsapp_notify_to: process.env.WHATSAPP_NOTIFY_TO,
   whatsapp_order_template: process.env.WHATSAPP_ORDER_TEMPLATE,
   whatsapp_order_template_lang: process.env.WHATSAPP_ORDER_TEMPLATE_LANG,
+  email_provider: process.env.EMAIL_PROVIDER,
+  brevo_api_key: process.env.BREVO_API_KEY,
   smtp_host: process.env.SMTP_HOST,
   smtp_port: process.env.SMTP_PORT,
   smtp_user: process.env.SMTP_USER,

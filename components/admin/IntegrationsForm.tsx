@@ -8,9 +8,14 @@ const fieldClass =
   "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900";
 const errorClass = "mt-1 text-xs font-medium text-red-600";
 
+type EmailProvider = "brevo" | "zoho";
+
 type FormState = {
   whatsapp_token: string;
   whatsapp_phone_number_id: string;
+  email_provider: EmailProvider;
+  brevo_api_key: string;
+  mail_from: string;
   smtp_host: string;
   smtp_user: string;
   smtp_pass: string;
@@ -23,6 +28,9 @@ type FormState = {
 const empty: FormState = {
   whatsapp_token: "",
   whatsapp_phone_number_id: "",
+  email_provider: "brevo",
+  brevo_api_key: "",
+  mail_from: "",
   smtp_host: "",
   smtp_user: "",
   smtp_pass: "",
@@ -32,9 +40,18 @@ const empty: FormState = {
   cloudinary_api_secret: "",
 };
 
+function normalizeProvider(value: unknown): EmailProvider {
+  const raw = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (raw === "zoho" || raw === "smtp") return "zoho";
+  return "brevo";
+}
+
 export function IntegrationsForm() {
   const [form, setForm] = useState<FormState>(empty);
   const [tokenHint, setTokenHint] = useState("");
+  const [brevoHint, setBrevoHint] = useState("");
   const [passHint, setPassHint] = useState("");
   const [cloudKeyHint, setCloudKeyHint] = useState("");
   const [cloudSecretHint, setCloudSecretHint] = useState("");
@@ -56,9 +73,20 @@ export function IntegrationsForm() {
       .then((response) => response.json())
       .then((data: { settings?: Record<string, string | boolean> }) => {
         const s = data.settings || {};
+        const provider = normalizeProvider(s.email_provider);
         setForm({
           whatsapp_token: "",
           whatsapp_phone_number_id: String(s.whatsapp_phone_number_id || ""),
+          email_provider:
+            s.email_provider
+              ? provider
+              : s.brevo_api_key_set
+                ? "brevo"
+                : s.smtp_host
+                  ? "zoho"
+                  : "brevo",
+          brevo_api_key: "",
+          mail_from: String(s.mail_from || ""),
           smtp_host: String(s.smtp_host || ""),
           smtp_user: String(s.smtp_user || ""),
           smtp_pass: "",
@@ -68,6 +96,7 @@ export function IntegrationsForm() {
           cloudinary_api_secret: "",
         });
         setTokenHint(s.whatsapp_token_set ? String(s.whatsapp_token_hint || "saved") : "");
+        setBrevoHint(s.brevo_api_key_set ? String(s.brevo_api_key_hint || "saved") : "");
         setPassHint(s.smtp_pass_set ? String(s.smtp_pass_hint || "saved") : "");
         setCloudKeyHint(
           s.cloudinary_api_key_set ? String(s.cloudinary_api_key_hint || "saved") : "",
@@ -92,9 +121,29 @@ export function IntegrationsForm() {
       setFieldError("Enter a valid admin notify email");
       return;
     }
-    if (form.smtp_host && (!form.smtp_user || (!form.smtp_pass && !passHint))) {
-      setFieldError("SMTP host needs a username and password");
-      return;
+    if (form.mail_from) {
+      const angled = form.mail_from.match(/<([^>]+)>/);
+      const candidate = (angled?.[1] || form.mail_from).trim();
+      if (!isEmail(candidate)) {
+        setFieldError("Enter a valid From email");
+        return;
+      }
+    }
+    if (form.email_provider === "brevo") {
+      if (!form.brevo_api_key && !brevoHint) {
+        setFieldError("Paste a Brevo API key, or switch to Zoho");
+        return;
+      }
+      if (!form.mail_from.trim()) {
+        setFieldError("From email is required for Brevo (must be a verified sender)");
+        return;
+      }
+    }
+    if (form.email_provider === "zoho") {
+      if (!form.smtp_host || !form.smtp_user || (!form.smtp_pass && !passHint)) {
+        setFieldError("Zoho needs SMTP host, username, and password");
+        return;
+      }
     }
     if ((form.whatsapp_token || form.whatsapp_phone_number_id) && !form.whatsapp_phone_number_id) {
       setFieldError("Phone number ID is required with WhatsApp");
@@ -130,9 +179,7 @@ export function IntegrationsForm() {
     try {
       const payload = {
         ...form,
-        // Keep Zoho/Gmail "From" aligned with the mailbox username when set.
-        mail_from: form.smtp_user.trim() || undefined,
-        smtp_port: "587",
+        smtp_port: form.smtp_host ? "587" : undefined,
       };
       const response = await fetch("/api/admin/integrations", {
         method: "PATCH",
@@ -149,11 +196,13 @@ export function IntegrationsForm() {
       setForm((prev) => ({
         ...prev,
         whatsapp_token: "",
+        brevo_api_key: "",
         smtp_pass: "",
         cloudinary_api_key: "",
         cloudinary_api_secret: "",
       }));
       if (form.whatsapp_token) setTokenHint("••••saved");
+      if (form.brevo_api_key) setBrevoHint("••••saved");
       if (form.smtp_pass) setPassHint("••••saved");
       if (form.cloudinary_api_key || cloudKeyHint) setCloudKeyHint("••••saved");
       if (form.cloudinary_api_secret || cloudSecretHint) setCloudSecretHint("••••saved");
@@ -168,6 +217,8 @@ export function IntegrationsForm() {
       setPending(false);
     }
   }
+
+  const usingBrevo = form.email_provider === "brevo";
 
   return (
     <>
@@ -212,37 +263,57 @@ export function IntegrationsForm() {
       <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-base font-semibold">Email</h2>
         <p className="mt-1 text-sm text-zinc-500">
-          Sends order emails to customers and new-order alerts to admin. Without this, emails stay
-          queued under Emails.
+          Pick one provider. Both credentials can stay saved; only the active one is used to send.
         </p>
+
+        <div
+          className="mt-4 inline-flex rounded-lg border border-zinc-300 bg-zinc-100 p-1"
+          role="group"
+          aria-label="Email provider"
+        >
+          <button
+            type="button"
+            onClick={() => setField("email_provider", "brevo")}
+            className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
+              usingBrevo ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900"
+            }`}
+            aria-pressed={usingBrevo}
+          >
+            Brevo
+          </button>
+          <button
+            type="button"
+            onClick={() => setField("email_provider", "zoho")}
+            className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
+              !usingBrevo ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900"
+            }`}
+            aria-pressed={!usingBrevo}
+          >
+            Zoho SMTP
+          </button>
+        </div>
+
+        <p className="mt-3 text-sm text-zinc-500">
+          {usingBrevo
+            ? "Active: Brevo HTTPS API — recommended on Railway."
+            : "Active: Zoho SMTP — usually works locally; often times out from Railway."}
+        </p>
+
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium sm:col-span-2">
-            SMTP host
+            From email
             <input
-              value={form.smtp_host}
-              onChange={(e) => setField("smtp_host", e.target.value)}
-              placeholder="smtp.example.com"
+              type="email"
+              value={form.mail_from}
+              onChange={(e) => setField("mail_from", e.target.value)}
+              placeholder="hello@thruxtavitals.com"
               className={fieldClass}
             />
-          </label>
-          <label className="block text-sm font-medium">
-            Username
-            <input
-              value={form.smtp_user}
-              onChange={(e) => setField("smtp_user", e.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="block text-sm font-medium">
-            Password
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={form.smtp_pass}
-              onChange={(e) => setField("smtp_pass", e.target.value)}
-              placeholder={passHint ? `Saved (${passHint})` : "SMTP password"}
-              className={fieldClass}
-            />
+            <span className="mt-1 block text-xs font-normal text-zinc-500">
+              {usingBrevo
+                ? "Must be a verified sender in Brevo."
+                : "Usually the same as your Zoho mailbox username."}
+            </span>
           </label>
           <label className="block text-sm font-medium sm:col-span-2">
             Admin notify email
@@ -255,6 +326,71 @@ export function IntegrationsForm() {
             />
           </label>
         </div>
+
+        {usingBrevo ? (
+          <div className="mt-6 border-t border-zinc-100 pt-4">
+            <h3 className="text-sm font-semibold text-zinc-900">Brevo</h3>
+            <p className="mt-1 text-sm text-zinc-500">
+              Create an API key in Brevo → SMTP &amp; API (not the SMTP key).
+            </p>
+            <label className="mt-4 block text-sm font-medium">
+              Brevo API key
+              <input
+                type="password"
+                autoComplete="off"
+                value={form.brevo_api_key}
+                onChange={(e) => setField("brevo_api_key", e.target.value)}
+                placeholder={brevoHint ? `Saved (${brevoHint})` : "xkeysib-…"}
+                className={fieldClass}
+              />
+            </label>
+          </div>
+        ) : (
+          <div className="mt-6 border-t border-zinc-100 pt-4">
+            <h3 className="text-sm font-semibold text-zinc-900">Zoho SMTP</h3>
+            <p className="mt-1 text-sm text-zinc-500">
+              Typical host: <code className="rounded bg-zinc-100 px-1">smtp.zoho.com</code>, port
+              587.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-medium sm:col-span-2">
+                SMTP host
+                <input
+                  value={form.smtp_host}
+                  onChange={(e) => setField("smtp_host", e.target.value)}
+                  placeholder="smtp.zoho.com"
+                  className={fieldClass}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Username
+                <input
+                  value={form.smtp_user}
+                  onChange={(e) => setField("smtp_user", e.target.value)}
+                  className={fieldClass}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.smtp_pass}
+                  onChange={(e) => setField("smtp_pass", e.target.value)}
+                  placeholder={passHint ? `Saved (${passHint})` : "SMTP / app password"}
+                  className={fieldClass}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {!usingBrevo && brevoHint ? (
+          <p className="mt-3 text-xs text-zinc-500">Brevo API key is still saved; switch back anytime.</p>
+        ) : null}
+        {usingBrevo && (form.smtp_host || passHint) ? (
+          <p className="mt-3 text-xs text-zinc-500">Zoho SMTP settings are still saved; switch back anytime.</p>
+        ) : null}
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -313,7 +449,7 @@ export function IntegrationsForm() {
     <ConfirmDialog
       open={confirmSave}
       title="Save integration settings?"
-      body="These values control WhatsApp, email alerts, and Cloudinary image uploads."
+      body="These values control WhatsApp, email provider, and Cloudinary image uploads."
       confirmLabel="Save integrations"
       pending={pending}
       result={confirmResult}
