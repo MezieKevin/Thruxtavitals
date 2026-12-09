@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { broadcastRecipients } from "@/lib/broadcast";
+import { logError, logFailure } from "@/lib/logError";
 import { isMarketingOptedOut, marketingUnsubscribeUrl } from "@/lib/marketing";
 import { broadcastEmail, queueEmailMessage } from "@/lib/mailer";
 import { guardWrite } from "@/lib/requestGuard";
@@ -54,27 +55,42 @@ export async function POST(request: Request) {
   }
 
   const counts = { sent: 0, queued: 0, failed: 0, skipped: 0 };
-  for (const recipient of recipients) {
-    if (await isMarketingOptedOut(recipient.email)) {
-      counts.skipped += 1;
-      continue;
+  const failures: { email: string; error: string }[] = [];
+  try {
+    for (const recipient of recipients) {
+      if (await isMarketingOptedOut(recipient.email)) {
+        counts.skipped += 1;
+        continue;
+      }
+      const unsubscribeUrl = await marketingUnsubscribeUrl(recipient.email);
+      const saved = await queueEmailMessage({
+        to: recipient.email,
+        kind: "broadcast",
+        listUnsubscribeUrl: unsubscribeUrl,
+        content: broadcastEmail({
+          firstName: recipient.firstName,
+          subject,
+          message,
+          unsubscribeUrl,
+        }),
+      });
+      if (saved?.status === "sent") counts.sent += 1;
+      else if (saved?.status === "failed") {
+        counts.failed += 1;
+        const error = saved.error || "Broadcast send failed";
+        failures.push({ email: recipient.email, error });
+        logFailure("admin.broadcast.email", error, { to: recipient.email, subject });
+      } else counts.queued += 1;
     }
-    const unsubscribeUrl = await marketingUnsubscribeUrl(recipient.email);
-    const saved = await queueEmailMessage({
-      to: recipient.email,
-      kind: "broadcast",
-      listUnsubscribeUrl: unsubscribeUrl,
-      content: broadcastEmail({
-        firstName: recipient.firstName,
-        subject,
-        message,
-        unsubscribeUrl,
-      }),
-    });
-    if (saved?.status === "sent") counts.sent += 1;
-    else if (saved?.status === "failed") counts.failed += 1;
-    else counts.queued += 1;
-  }
 
-  return NextResponse.json({ ok: true, total: recipients.length, ...counts });
+    return NextResponse.json({
+      ok: true,
+      total: recipients.length,
+      ...counts,
+      failures: failures.slice(0, 20),
+    });
+  } catch (error) {
+    const detail = logError("admin.broadcast", error, { subject, audience });
+    return NextResponse.json({ ok: false, error: detail, ...counts, failures }, { status: 500 });
+  }
 }

@@ -187,7 +187,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <div className="border-b border-black/10 bg-surface px-4 py-8 sm:px-6 sm:py-10">
+        <div className="border-b border-black/10 bg-band-promo px-4 py-8 sm:px-6 sm:py-10">
           <div className="mx-auto max-w-6xl">
             <DismissiblePromoGif variant="inline" />
           </div>

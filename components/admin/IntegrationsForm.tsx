@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import { isEmail } from "@/lib/validate";
 
 const fieldClass =
@@ -43,6 +43,7 @@ export function IntegrationsForm() {
   const [fieldError, setFieldError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmResult, setConfirmResult] = useState<ConfirmDialogResult | null>(null);
   const [isLocalHost, setIsLocalHost] = useState(false);
 
   useEffect(() => {
@@ -110,13 +111,22 @@ export function IntegrationsForm() {
       setFieldError("Cloudinary needs cloud name, API key, and API secret");
       return;
     }
+    setConfirmResult(null);
     setConfirmSave(true);
   }
 
+  function closeConfirm() {
+    setConfirmSave(false);
+    setConfirmResult(null);
+    setPending(false);
+  }
+
   async function save() {
+    if (pending || confirmResult) return;
     setPending(true);
     setError("");
     setMessage("");
+    setConfirmResult(null);
     try {
       const payload = {
         ...form,
@@ -131,7 +141,9 @@ export function IntegrationsForm() {
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
-        setError(data.error || "Could not save");
+        const detail = data.error || "Could not save";
+        setError(detail);
+        setConfirmResult({ ok: false, message: detail });
         return;
       }
       setForm((prev) => ({
@@ -146,11 +158,14 @@ export function IntegrationsForm() {
       if (form.cloudinary_api_key || cloudKeyHint) setCloudKeyHint("••••saved");
       if (form.cloudinary_api_secret || cloudSecretHint) setCloudSecretHint("••••saved");
       setMessage("Saved");
-    } catch {
-      setError("Could not save — check your connection and try again");
+      setConfirmResult({ ok: true, message: "Integration settings saved." });
+    } catch (err) {
+      const detail =
+        err instanceof Error ? err.message : "Could not save — check your connection and try again";
+      setError(detail);
+      setConfirmResult({ ok: false, message: detail });
     } finally {
       setPending(false);
-      setConfirmSave(false);
     }
   }
 
@@ -301,9 +316,8 @@ export function IntegrationsForm() {
       body="These values control WhatsApp, email alerts, and Cloudinary image uploads."
       confirmLabel="Save integrations"
       pending={pending}
-      onCancel={() => {
-        if (!pending) setConfirmSave(false);
-      }}
+      result={confirmResult}
+      onCancel={closeConfirm}
       onConfirm={() => void save()}
     />
     </>

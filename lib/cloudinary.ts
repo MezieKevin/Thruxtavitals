@@ -30,7 +30,9 @@ export async function uploadImageToCloudinary(
 
   const timestamp = String(Math.floor(Date.now() / 1000));
   const folder = cloudinaryFolder();
-  const params = { folder, timestamp };
+  // Cap stored originals so admin uploads are not multi‑MB by default.
+  const transformation = "c_limit,w_2400,q_auto:good";
+  const params = { folder, timestamp, transformation };
   const signature = signParams(params, config.apiSecret);
 
   const form = new FormData();
@@ -38,6 +40,7 @@ export async function uploadImageToCloudinary(
   form.append("api_key", config.apiKey);
   form.append("timestamp", timestamp);
   form.append("folder", folder);
+  form.append("transformation", transformation);
   form.append("signature", signature);
 
   const response = await fetch(

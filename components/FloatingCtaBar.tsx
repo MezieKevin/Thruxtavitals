@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useModalOverlayOptional } from "@/components/ModalOverlayContext";
 import { VitalityIcon } from "@/components/VitalityIcon";
+import { dismissForSession, isSessionDismissed } from "@/lib/dismissSession";
 
 const FOOTER_GAP_PX = 8;
 const DEFAULT_BOTTOM_PX = 12;
-const STORAGE_KEY = "thruxta_floating_cta_dismissed_v1";
+const DISMISS_KEY = "floating-cta";
 
 export function FloatingCtaBar({
   message,
@@ -30,7 +31,9 @@ export function FloatingCtaBar({
     pathname.startsWith("/order/") && pathname !== "/order";
 
   const [bottomPx, setBottomPx] = useState(DEFAULT_BOTTOM_PX);
-  const [visible, setVisible] = useState<boolean | null>(cms ? true : null);
+  const [visible, setVisible] = useState(() =>
+    cms ? true : !isSessionDismissed(DISMISS_KEY),
+  );
 
   const updateBottom = useCallback(() => {
     const footer = document.getElementById("site-footer");
@@ -44,21 +47,6 @@ export function FloatingCtaBar({
     const neededFromViewportBottom = vh - rect.top + FOOTER_GAP_PX;
     setBottomPx(Math.max(DEFAULT_BOTTOM_PX, neededFromViewportBottom));
   }, []);
-
-  useEffect(() => {
-    if (cms) {
-      setVisible(true);
-      return;
-    }
-    const id = requestAnimationFrame(() => {
-      try {
-        setVisible(!sessionStorage.getItem(STORAGE_KEY));
-      } catch {
-        setVisible(true);
-      }
-    });
-    return () => cancelAnimationFrame(id);
-  }, [cms]);
 
   useEffect(() => {
     let frame = 0;
@@ -87,17 +75,11 @@ export function FloatingCtaBar({
   }, [pathname, updateBottom]);
 
   const dismiss = useCallback(() => {
-    if (!cms) {
-      try {
-        sessionStorage.setItem(STORAGE_KEY, "1");
-      } catch {
-        /* ignore */
-      }
-    }
+    if (!cms) dismissForSession(DISMISS_KEY);
     setVisible(false);
   }, [cms]);
 
-  if (isAdmin || (overlay && overlay.openCount > 0) || visible === null || !visible) {
+  if (isAdmin || (overlay && overlay.openCount > 0) || !visible) {
     return null;
   }
 
@@ -108,45 +90,54 @@ export function FloatingCtaBar({
         bottom: `calc(${bottomPx}px + env(safe-area-inset-bottom, 0px))`,
       }}
     >
-      <div className="pointer-events-auto relative flex w-full max-w-4xl flex-col gap-2 rounded-2xl border-2 border-black bg-[#c9fa49] px-4 py-3 pr-12 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3 sm:pr-14">
+      <div className="pointer-events-auto relative flex w-full max-w-4xl items-center gap-3 rounded-xl border border-black/80 bg-band-promo px-3 py-2.5 pr-11 shadow-md sm:gap-4 sm:rounded-2xl sm:border-2 sm:px-5 sm:py-3 sm:pr-14">
         <button
           type="button"
           onClick={dismiss}
-          className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black text-lg font-medium leading-none text-white transition hover:bg-black/85 soft-press sm:right-3 sm:top-1/2 sm:-translate-y-1/2"
+          className="absolute right-1.5 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black text-base font-medium leading-none text-white transition hover:bg-black/85 soft-press sm:right-3 sm:h-9 sm:w-9 sm:text-lg"
           aria-label="Dismiss this offer"
         >
           ×
         </button>
-        <div className="flex min-w-0 flex-col gap-1 text-center sm:text-left">
+        <div className="min-w-0 flex-1 text-left">
           <p
-            className="inline-flex items-center justify-center gap-2 text-sm font-semibold leading-snug text-black sm:justify-start sm:text-base"
+            className="inline-flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-black sm:items-center sm:gap-2 sm:text-base"
             data-cms={cms ? "floatingBar" : undefined}
           >
-            <VitalityIcon className="hidden h-4 w-4 shrink-0 text-black sm:block" />
+            <VitalityIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-black sm:mt-0 sm:h-4 sm:w-4" />
             {message}
           </p>
-          <p className="text-xs font-semibold text-red-600 sm:text-sm">
-            <Link
-              href="/shop"
-              className="underline decoration-red-600 underline-offset-2 hover:text-red-700"
-              data-cms={cms ? "promoLink" : undefined}
-            >
-              {promoLink}
-            </Link>{" "}
-            <span data-cms={cms ? "promoOffer" : undefined}>{promoOffer}</span>
+          <p className="mt-1 text-[12px] font-semibold leading-snug text-red-600 sm:mt-1.5 sm:text-sm">
+            {isProductDetail ? (
+              <a
+                href="#order-product"
+                className="underline decoration-red-600 underline-offset-2 hover:text-red-700"
+              >
+                <span data-cms={cms ? "promoLink" : undefined}>{promoLink}</span>{" "}
+                <span data-cms={cms ? "promoOffer" : undefined}>{promoOffer}</span>
+              </a>
+            ) : (
+              <Link
+                href="/shop"
+                className="underline decoration-red-600 underline-offset-2 hover:text-red-700"
+              >
+                <span data-cms={cms ? "promoLink" : undefined}>{promoLink}</span>{" "}
+                <span data-cms={cms ? "promoOffer" : undefined}>{promoOffer}</span>
+              </Link>
+            )}
           </p>
         </div>
         {isProductDetail ? (
           <a
             href="#order-product"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-black px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-black/90"
+            className="hidden shrink-0 items-center justify-center rounded-full bg-black px-5 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-black/90 sm:inline-flex sm:px-6 sm:py-2.5 sm:text-sm"
           >
             <span data-cms={cms ? "promoCta" : undefined}>{promoCta}</span>
           </a>
         ) : (
           <Link
             href="/shop"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-black px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-black/90"
+            className="hidden shrink-0 items-center justify-center rounded-full bg-black px-5 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-black/90 sm:inline-flex sm:px-6 sm:py-2.5 sm:text-sm"
           >
             <span data-cms={cms ? "promoCta" : undefined}>{promoCta}</span>
           </Link>

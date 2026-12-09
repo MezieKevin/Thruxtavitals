@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import { firstError, isEmail, minLength, required } from "@/lib/validate";
 
 const fieldClass =
@@ -27,6 +27,7 @@ export function AccountForm() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmResult, setConfirmResult] = useState<ConfirmDialogResult | null>(null);
 
   useEffect(() => {
     void fetch("/api/admin/account")
@@ -59,57 +60,84 @@ export function AccountForm() {
     event.preventDefault();
     setError("");
     setMessage("");
+    setConfirmResult(null);
     if (!validateAccount()) return;
     setConfirmSave(true);
   }
 
+  function closeConfirm() {
+    setConfirmSave(false);
+    setConfirmResult(null);
+    setPending(false);
+  }
+
   async function saveAccount() {
+    if (pending || confirmResult) return;
     setPending(true);
     setError("");
     setMessage("");
-    const response = await fetch("/api/admin/account", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email,
-        currentPassword,
-        newPassword: newPassword || undefined,
-      }),
-    });
-    const data = (await response.json()) as { error?: string; email?: string };
-    setPending(false);
-    setConfirmSave(false);
-    if (!response.ok) {
-      setError(data.error || "Could not save");
-      return;
+    setConfirmResult(null);
+    try {
+      const response = await fetch("/api/admin/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          currentPassword,
+          newPassword: newPassword || undefined,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        email?: string;
+      };
+      if (!response.ok) {
+        const detail = data.error || "Could not save";
+        setError(detail);
+        setConfirmResult({ ok: false, message: detail });
+        return;
+      }
+      setEmail(data.email || email);
+      setCurrentPassword("");
+      setNewPassword("");
+      const detail = newPassword ? "Email and password updated." : "Email updated.";
+      setMessage(detail);
+      setConfirmResult({ ok: true, message: detail });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Could not save";
+      setError(detail);
+      setConfirmResult({ ok: false, message: detail });
+    } finally {
+      setPending(false);
     }
-    setEmail(data.email || email);
-    setCurrentPassword("");
-    setNewPassword("");
-    setMessage(newPassword ? "Email and password updated." : "Email updated.");
   }
 
   async function start2fa() {
     setPending(true);
     setError("");
     setMessage("");
-    const response = await fetch("/api/admin/account/2fa", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "setup" }),
-    });
-    const data = (await response.json()) as {
-      error?: string;
-      secret?: string;
-      qrUrl?: string;
-    };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "Could not start setup");
-      return;
+    try {
+      const response = await fetch("/api/admin/account/2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setup" }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        secret?: string;
+        qrUrl?: string;
+      };
+      if (!response.ok) {
+        setError(data.error || "Could not start setup");
+        return;
+      }
+      setSetupSecret(data.secret || "");
+      setSetupQr(data.qrUrl || "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start setup");
+    } finally {
+      setPending(false);
     }
-    setSetupSecret(data.secret || "");
-    setSetupQr(data.qrUrl || "");
   }
 
   async function enable2fa(event: React.FormEvent) {
@@ -117,22 +145,30 @@ export function AccountForm() {
     setPending(true);
     setError("");
     setMessage("");
-    const response = await fetch("/api/admin/account/2fa", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "enable", secret: setupSecret, code: setupCode }),
-    });
-    const data = (await response.json()) as { error?: string; totpEnabled?: boolean };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "Could not turn on two-step verification");
-      return;
+    try {
+      const response = await fetch("/api/admin/account/2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "enable", secret: setupSecret, code: setupCode }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        totpEnabled?: boolean;
+      };
+      if (!response.ok) {
+        setError(data.error || "Could not turn on two-step verification");
+        return;
+      }
+      setTotpEnabled(true);
+      setSetupSecret("");
+      setSetupQr("");
+      setSetupCode("");
+      setMessage("Two-step verification is on.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not turn on two-step verification");
+    } finally {
+      setPending(false);
     }
-    setTotpEnabled(true);
-    setSetupSecret("");
-    setSetupQr("");
-    setSetupCode("");
-    setMessage("Two-step verification is on.");
   }
 
   async function disable2fa(event: React.FormEvent) {
@@ -140,25 +176,33 @@ export function AccountForm() {
     setPending(true);
     setError("");
     setMessage("");
-    const response = await fetch("/api/admin/account/2fa", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "disable",
-        password: disablePassword,
-        code: disableCode,
-      }),
-    });
-    const data = (await response.json()) as { error?: string; totpEnabled?: boolean };
-    setPending(false);
-    if (!response.ok) {
-      setError(data.error || "Could not turn off two-step verification");
-      return;
+    try {
+      const response = await fetch("/api/admin/account/2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "disable",
+          password: disablePassword,
+          code: disableCode,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        totpEnabled?: boolean;
+      };
+      if (!response.ok) {
+        setError(data.error || "Could not turn off two-step verification");
+        return;
+      }
+      setTotpEnabled(false);
+      setDisablePassword("");
+      setDisableCode("");
+      setMessage("Two-step verification is off.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not turn off two-step verification");
+    } finally {
+      setPending(false);
     }
-    setTotpEnabled(false);
-    setDisablePassword("");
-    setDisableCode("");
-    setMessage("Two-step verification is off.");
   }
 
   return (
@@ -328,9 +372,8 @@ export function AccountForm() {
         }
         confirmLabel="Save account"
         pending={pending}
-        onCancel={() => {
-          if (!pending) setConfirmSave(false);
-        }}
+        result={confirmResult}
+        onCancel={closeConfirm}
         onConfirm={() => void saveAccount()}
       />
     </div>

@@ -25,14 +25,14 @@ export async function FeaturedShopSection({
   return (
     <section
       id={id}
-      className="border-t border-black/10 bg-surface px-4 py-14 sm:px-6 sm:py-20"
+      className="border-t border-white/10 bg-band-bestsellers px-4 py-14 sm:px-6 sm:py-20"
     >
       <div className="mx-auto max-w-6xl">
         {!omitTitleRow ? (
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-2xl">
               <h2
-                className="text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl"
+                className="text-3xl font-bold tracking-tight text-white sm:text-4xl"
                 data-cms={cms ? "bestsellersTitle" : undefined}
               >
                 {heading.lead}
@@ -41,13 +41,13 @@ export async function FeaturedShopSection({
               <CmsText
                 id="bestsellersBody"
                 as="p"
-                className="mt-3 text-base text-black/55 sm:text-lg"
+                className="mt-3 text-base text-white/65 sm:text-lg"
               />
             </div>
             {showViewAll ? (
               <Link
                 href="/shop"
-                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border-2 border-[#c9fa49] px-5 py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-[#c9fa49]/15"
+                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border-2 border-[#c9fa49] px-5 py-2.5 text-sm font-semibold text-[#c9fa49] transition hover:bg-[#c9fa49]/15"
               >
                 <CmsText id="bestsellersCta" />
                 <span aria-hidden className="text-base leading-none">

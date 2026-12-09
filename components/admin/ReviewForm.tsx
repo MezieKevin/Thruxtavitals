@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminToggle } from "@/components/admin/AdminToggle";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import { SiteSelect } from "@/components/SiteSelect";
 import { firstError, minLength, required } from "@/lib/validate";
 
@@ -36,6 +36,8 @@ export function ReviewForm({
   const [pending, setPending] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveResult, setSaveResult] = useState<ConfirmDialogResult | null>(null);
+  const [deleteResult, setDeleteResult] = useState<ConfirmDialogResult | null>(null);
 
   const options = products.some((product) => product.slug === fields.productSlug)
     ? products
@@ -63,53 +65,92 @@ export function ReviewForm({
   function requestSave(event: React.FormEvent) {
     event.preventDefault();
     setMessage("");
+    setSaveResult(null);
     if (!validate()) return;
     setConfirmSave(true);
   }
 
+  function closeSaveDialog() {
+    const ok = saveResult?.ok;
+    const created = mode === "create" && ok;
+    setConfirmSave(false);
+    setSaveResult(null);
+    setPending(false);
+    if (created) window.location.href = "/admin/reviews";
+  }
+
+  function closeDeleteDialog() {
+    const ok = deleteResult?.ok;
+    setConfirmDelete(false);
+    setDeleteResult(null);
+    setPending(false);
+    if (ok) window.location.href = "/admin/reviews";
+  }
+
   async function save() {
+    if (pending || saveResult) return;
     setPending(true);
     setMessage("");
-    const payload = {
-      author: fields.author.trim(),
-      body: fields.body.trim(),
-      productSlug: fields.productSlug,
-      relativeTime: fields.relativeTime.trim() || "Recently",
-      rating: fields.rating,
-      status: fields.status,
-    };
-    const response = await fetch(
-      mode === "create" ? "/api/admin/reviews" : `/api/admin/reviews/${review.id}`,
-      {
-        method: mode === "create" ? "POST" : "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    setConfirmSave(false);
-    if (!response.ok) {
-      setMessage(data.error || "Could not save the review");
-      return;
+    setSaveResult(null);
+    try {
+      const payload = {
+        author: fields.author.trim(),
+        body: fields.body.trim(),
+        productSlug: fields.productSlug,
+        relativeTime: fields.relativeTime.trim() || "Recently",
+        rating: fields.rating,
+        status: fields.status,
+      };
+      const response = await fetch(
+        mode === "create" ? "/api/admin/reviews" : `/api/admin/reviews/${review.id}`,
+        {
+          method: mode === "create" ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        const detail = data.error || "Could not save the review";
+        setMessage(detail);
+        setSaveResult({ ok: false, message: detail });
+        return;
+      }
+      setMessage("Saved");
+      setSaveResult({
+        ok: true,
+        message: mode === "create" ? "Review added." : "Review saved.",
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not save the review";
+      setMessage(detail);
+      setSaveResult({ ok: false, message: detail });
+    } finally {
+      setPending(false);
     }
-    if (mode === "create") {
-      window.location.href = "/admin/reviews";
-      return;
-    }
-    setMessage("Saved");
   }
 
   async function remove() {
+    if (pending || deleteResult) return;
     setPending(true);
-    const response = await fetch(`/api/admin/reviews/${review.id}`, { method: "DELETE" });
-    if (!response.ok) {
+    setDeleteResult(null);
+    try {
+      const response = await fetch(`/api/admin/reviews/${review.id}`, { method: "DELETE" });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        const detail = data.error || "Could not delete the review";
+        setMessage(detail);
+        setDeleteResult({ ok: false, message: detail });
+        return;
+      }
+      setDeleteResult({ ok: true, message: "Review deleted." });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not delete the review";
+      setMessage(detail);
+      setDeleteResult({ ok: false, message: detail });
+    } finally {
       setPending(false);
-      setConfirmDelete(false);
-      setMessage("Could not delete the review");
-      return;
     }
-    window.location.href = "/admin/reviews";
   }
 
   const saveBody =
@@ -239,9 +280,8 @@ export function ReviewForm({
         body={saveBody}
         confirmLabel={mode === "create" ? "Add review" : "Save changes"}
         pending={pending}
-        onCancel={() => {
-          if (!pending) setConfirmSave(false);
-        }}
+        result={saveResult}
+        onCancel={closeSaveDialog}
         onConfirm={() => void save()}
       />
       <ConfirmDialog
@@ -251,9 +291,8 @@ export function ReviewForm({
         confirmLabel="Delete review"
         tone="danger"
         pending={pending}
-        onCancel={() => {
-          if (!pending) setConfirmDelete(false);
-        }}
+        result={deleteResult}
+        onCancel={closeDeleteDialog}
         onConfirm={() => void remove()}
       />
     </>

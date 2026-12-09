@@ -140,29 +140,33 @@ export function customerOrderEmail(input: {
   phone?: string;
 }): EmailContent {
   const footerNote =
-    "You’re receiving this because you placed an order with Thruxta Vitals. We’ll email you again when it’s confirmed, out for delivery, or delivered. Pay on delivery · Cash or bank transfer.";
-  const subject = `Order ${input.orderNumber} received — Thruxta Vitals`;
+    "You’re receiving this because you placed an order with Thruxta Vitals. We’ll email you again when your order is confirmed, out for delivery, or delivered. Payment is collected on delivery (cash or bank transfer).";
+  const subject = `Order confirmation — ${input.orderNumber} | Thruxta Vitals`;
   const text =
-    `Hi ${input.firstName},\n\n` +
-    `We received your Thruxta Vitals order ${input.orderNumber}.\n\n` +
+    `Hello ${input.firstName},\n\n` +
+    `Thank you for your order with Thruxta Vitals.\n\n` +
+    `Order reference: ${input.orderNumber}\n\n` +
     `${linesText(input.lines)}\n` +
     `Total: ${formatNgn(input.totalNgn)}\n\n` +
-    `Our team will reach out soon to confirm delivery details.\n` +
-    `Pay when the order arrives (cash or bank transfer).\n\n` +
+    `Our customer service team will contact you shortly to confirm your delivery details. ` +
+    `Payment is due on delivery (cash or bank transfer).\n\n` +
+    `If any of your details need updating, simply reply to this email.\n\n` +
     `${footerNote}\n\n` +
-    `Thruxta Vitals`;
+    `Kind regards,\n` +
+    `Thruxta Vitals Customer Service`;
 
   const html = brandShell({
-    preheader: `Order ${input.orderNumber} is in — we’ll confirm delivery soon.`,
+    preheader: `Thank you — order ${input.orderNumber} has been received.`,
     title: "Order received",
     footerNote,
     bodyHtml: `
-      <p style="margin:0 0 14px;">Hi ${escapeHtml(input.firstName)},</p>
-      <p style="margin:0 0 14px;">Thanks for ordering with Thruxta Vitals. We’ve got <strong>${escapeHtml(input.orderNumber)}</strong>.</p>
+      <p style="margin:0 0 14px;">Hello ${escapeHtml(input.firstName)},</p>
+      <p style="margin:0 0 14px;">Thank you for your order with Thruxta Vitals. We have received <strong>${escapeHtml(input.orderNumber)}</strong>.</p>
       ${linesHtml(input.lines)}
       <p style="margin:0 0 6px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
-      <p style="margin:0 0 14px;color:#444444;">Pay on delivery — cash or bank transfer.</p>
-      <p style="margin:0;color:#444444;">Our customer service team will reach out soon to confirm your delivery details. No need to message us first.</p>
+      <p style="margin:0 0 14px;color:#444444;">Payment is collected on delivery (cash or bank transfer).</p>
+      <p style="margin:0 0 14px;color:#444444;">Our customer service team will contact you shortly to confirm your delivery details. You do not need to message us first.</p>
+      <p style="margin:0;color:#444444;">If any details need updating, simply reply to this email.</p>
     `,
   });
 
@@ -182,21 +186,23 @@ export function shopOrderEmail(input: {
 }): EmailContent {
   const subject = `New order ${input.orderNumber} — Thruxta Vitals`;
   const text =
-    `This order has been made.\n\n` +
-    `Order: ${input.orderNumber}\n\n` +
-    `${input.firstName} ${input.lastName}\n` +
-    `${input.phone}\n${input.email || "(no email)"}\n${input.address}\n\n` +
+    `New order received\n\n` +
+    `Order reference: ${input.orderNumber}\n\n` +
+    `Customer: ${input.firstName} ${input.lastName}\n` +
+    `Phone: ${input.phone}\n` +
+    `Email: ${input.email || "(none provided)"}\n` +
+    `Delivery address: ${input.address}\n\n` +
     `${linesText(input.lines)}\n` +
     `Total: ${formatNgn(input.totalNgn)} (pay on delivery)` +
     (input.whatsappNote ? `\n\n${input.whatsappNote}` : "");
 
   const html = brandShell({
-    preheader: `New checkout ${input.orderNumber} from ${input.firstName} ${input.lastName}.`,
+    preheader: `New order ${input.orderNumber} from ${input.firstName} ${input.lastName}.`,
     title: "New order",
     footerNote: "Internal shop notification · Pay on delivery",
     bodyHtml: `
-      <p style="margin:0 0 14px;">A customer just placed an order.</p>
-      <p style="margin:0 0 4px;font-size:13px;color:#666666;text-transform:uppercase;letter-spacing:0.08em;">Order</p>
+      <p style="margin:0 0 14px;">A new order has been placed on the store.</p>
+      <p style="margin:0 0 4px;font-size:13px;color:#666666;text-transform:uppercase;letter-spacing:0.08em;">Order reference</p>
       <p style="margin:0 0 14px;font-size:18px;font-weight:700;">${escapeHtml(input.orderNumber)}</p>
       ${linesHtml(input.lines)}
       <p style="margin:0 0 18px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
@@ -221,30 +227,34 @@ export function customerStatusEmail(input: {
 }): EmailContent {
   const label = statusLabel(input.status);
   const footerNote = orderStatusFooter(input.status);
-  const subject = `Order ${input.orderNumber} update — ${label}`;
+  const subject = `Order update — ${input.orderNumber} (${label}) | Thruxta Vitals`;
   const text =
-    `Hi ${input.firstName},\n\n` +
-    `Your Thruxta Vitals order ${input.orderNumber} is now: ${label}.\n\n` +
+    `Hello ${input.firstName},\n\n` +
+    `This is an update on your Thruxta Vitals order.\n\n` +
+    `Order reference: ${input.orderNumber}\n` +
+    `Status: ${label}\n\n` +
     `${linesText(input.lines)}\n` +
     `Total: ${formatNgn(input.totalNgn)}\n\n` +
-    `Reply to this email or WhatsApp us if you need anything.\n\n` +
+    `If you have any questions, reply to this email or message us on WhatsApp.\n\n` +
     `${footerNote}\n\n` +
-    `Thruxta Vitals`;
+    `Kind regards,\n` +
+    `Thruxta Vitals Customer Service`;
 
   const html = brandShell({
     preheader: `Order ${input.orderNumber} is now ${label}.`,
     title: "Order update",
     footerNote,
     bodyHtml: `
-      <p style="margin:0 0 14px;">Hi ${escapeHtml(input.firstName)},</p>
-      <p style="margin:0 0 14px;">Your order <strong>${escapeHtml(input.orderNumber)}</strong> is now:</p>
+      <p style="margin:0 0 14px;">Hello ${escapeHtml(input.firstName)},</p>
+      <p style="margin:0 0 14px;">This is an update on your order <strong>${escapeHtml(input.orderNumber)}</strong>.</p>
       <p style="margin:0 0 16px;">
         <span style="display:inline-block;background:${BRAND_LIME};color:#111111;font-weight:700;padding:8px 12px;border-radius:999px;font-size:13px;">
           ${escapeHtml(label)}
         </span>
       </p>
       ${linesHtml(input.lines)}
-      <p style="margin:0;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
+      <p style="margin:0 0 14px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
+      <p style="margin:0;color:#444444;">If you have any questions, reply to this email or message us on WhatsApp.</p>
     `,
   });
 
@@ -257,35 +267,39 @@ export function cartReminderEmail(input: {
   shopUrl: string;
   unsubscribeUrl: string;
 }): EmailContent {
-  const greeting = input.firstName ? `Hi ${input.firstName},` : "Hi,";
+  const greeting = input.firstName ? `Hello ${input.firstName},` : "Hello,";
   const footerNote =
     "You’re receiving this because you left items in your Thruxta Vitals cart. " + COMPANY_BLURB;
-  const subject = "Your Thruxta Vitals cart is waiting";
+  const subject = "Your Thruxta Vitals cart is still available";
   const text =
     `${greeting}\n\n` +
-    `You left items in your Thruxta Vitals cart: ${input.linesLabel}.\n` +
-    `Finish the order and pay on delivery: ${input.shopUrl}\n\n` +
+    `You left the following items in your Thruxta Vitals cart:\n` +
+    `${input.linesLabel}\n\n` +
+    `You can complete your order anytime and pay on delivery:\n` +
+    `${input.shopUrl}\n\n` +
+    `If you have any questions, reply to this email.\n\n` +
     `${footerNote}\n` +
     `Unsubscribe from marketing emails: ${input.unsubscribeUrl}\n\n` +
-    `Thruxta Vitals`;
+    `Kind regards,\n` +
+    `Thruxta Vitals Customer Service`;
 
   const html = brandShell({
-    preheader: "Your cart is still waiting — finish anytime.",
+    preheader: "Your cart is still available — complete your order anytime.",
     title: "Your cart is waiting",
     unsubscribeUrl: input.unsubscribeUrl,
     footerNote,
     bodyHtml: `
       <p style="margin:0 0 14px;">${escapeHtml(greeting)}</p>
-      <p style="margin:0 0 14px;">You left these items in your cart:</p>
+      <p style="margin:0 0 14px;">You left the following items in your cart:</p>
       <p style="margin:0 0 18px;padding:12px 14px;background:#fafafa;border:1px solid #ececec;border-radius:10px;color:#333333;">
         ${escapeHtml(input.linesLabel)}
       </p>
       <p style="margin:0 0 18px;">
         <a href="${escapeHtml(input.shopUrl)}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;">
-          Continue to shop
+          Complete your order
         </a>
       </p>
-      <p style="margin:0;color:#444444;">Pay on delivery when you’re ready.</p>
+      <p style="margin:0;color:#444444;">Payment is collected on delivery when you are ready.</p>
     `,
   });
 
@@ -349,12 +363,13 @@ export function broadcastEmail(input: {
   message: string;
   unsubscribeUrl: string;
 }): EmailContent {
-  const greeting = input.firstName ? `Hi ${input.firstName},` : "Hi,";
+  const greeting = input.firstName ? `Hello ${input.firstName},` : "Hello,";
   const footerNote = `A message from Thruxta Vitals. ${COMPANY_BLURB}`;
   const text =
     `${greeting}\n\n${input.message}\n\n` +
     `${footerNote}\n` +
     `Unsubscribe from marketing emails: ${input.unsubscribeUrl}\n\n` +
+    `Kind regards,\n` +
     `Thruxta Vitals`;
   const paragraphs = escapeHtml(input.message)
     .split(/\n{2,}/)

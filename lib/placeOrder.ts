@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { customerOrderEmail, queueEmailMessage, shopOrderEmail } from "@/lib/mailer";
 import { getSiteCopy } from "@/lib/catalog";
 import { WHATSAPP_WA } from "@/lib/contact";
+import { logError, logFailure } from "@/lib/logError";
 import { formatNgn } from "@/lib/orderPricing";
 import { shopNotifyMessage, toWaNumber } from "@/lib/orders";
 import { notifyShopWhatsApp } from "@/lib/whatsappCloud";
@@ -235,21 +236,18 @@ export async function placeOrder(body: unknown) {
 
   const notifyOverride = (await getAppSetting("whatsapp_notify_to")).replace(/\D/g, "");
   const notifyTo = notifyOverride || toWaNumber(copy.phone || WHATSAPP_WA);
+  const adminTo = await resolveAdminEmail(copy.email);
 
-  const whatsapp = await notifyShopWhatsApp(notifyTo, shopNote, [
-    order.orderNumber,
-    `${firstName} ${lastName}`,
-    phone,
-    formatNgn(totalNgn),
-  ]);
-
+  // Order is already saved. Never block the customer on WhatsApp/SMTP — queue and return.
   let customerEmailStatus: string | null = null;
+  let customerEmailError: string | null = null;
   if (email) {
     try {
-      const savedCustomer = await queueEmailMessage({
+      await queueEmailMessage({
         orderId: order.id,
         kind: "order_customer",
         to: email,
+        waitForDelivery: false,
         content: customerOrderEmail({
           firstName,
           orderNumber: order.orderNumber,
@@ -258,23 +256,26 @@ export async function placeOrder(body: unknown) {
           phone,
         }),
       });
-      customerEmailStatus = savedCustomer?.status ?? "queued";
-    } catch {
+      customerEmailStatus = "queued";
+    } catch (error) {
       customerEmailStatus = "failed";
+      customerEmailError = logError("order.email.customer", error, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        to: email,
+      });
     }
   }
 
-  const adminTo = await resolveAdminEmail(copy.email);
   let adminEmailStatus = "skipped";
+  let adminEmailError: string | null = null;
   if (adminTo) {
-    const whatsappNote = whatsapp.sent
-      ? "WhatsApp shop notify: sent."
-      : `WhatsApp shop notify: not sent${whatsapp.error ? ` (${whatsapp.error})` : "."}`;
     try {
-      const saved = await queueEmailMessage({
+      await queueEmailMessage({
         orderId: order.id,
         kind: "order_admin",
         to: adminTo,
+        waitForDelivery: false,
         content: shopOrderEmail({
           orderNumber: order.orderNumber,
           firstName,
@@ -284,21 +285,56 @@ export async function placeOrder(body: unknown) {
           address: deliveryAddress,
           lines,
           totalNgn,
-          whatsappNote,
+          whatsappNote: "WhatsApp shop notify: queued after order save.",
         }),
       });
-      adminEmailStatus = saved?.status ?? "queued";
-    } catch {
+      adminEmailStatus = "queued";
+    } catch (error) {
       adminEmailStatus = "failed";
+      adminEmailError = logError("order.email.admin", error, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        to: adminTo,
+      });
     }
+  } else {
+    logFailure("order.email.admin", "No admin notify email configured — shop alert skipped", {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+    });
   }
+
+  void notifyShopWhatsApp(notifyTo, shopNote, [
+    order.orderNumber,
+    `${firstName} ${lastName}`,
+    phone,
+    formatNgn(totalNgn),
+  ])
+    .then((result) => {
+      if (!result.sent) {
+        logFailure("order.whatsapp", result.error || "WhatsApp shop notify was not sent", {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          to: notifyTo,
+        });
+      }
+    })
+    .catch((error) => {
+      logError("order.whatsapp", error, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        to: notifyTo,
+      });
+    });
 
   return {
     orderNumber: order.orderNumber,
     notified: {
-      whatsapp: whatsapp.sent,
+      whatsapp: false,
       adminEmail: adminEmailStatus,
       customerEmail: customerEmailStatus,
+      adminEmailError,
+      customerEmailError,
     },
   };
 }

@@ -4,6 +4,7 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { getCloudinaryConfig, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { assertSafeImage } from "@/lib/imageMagic";
+import { logError } from "@/lib/logError";
 import { guardWrite } from "@/lib/requestGuard";
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: mimeError }, { status: 400 });
   }
   const config = await getCloudinaryConfig();
+  let cloudinaryWarning: string | undefined;
 
   if (config) {
     try {
@@ -71,19 +73,34 @@ export async function POST(request: Request) {
         storage: "cloudinary",
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Cloudinary upload failed";
-      return NextResponse.json({ ok: false, error: message }, { status: 502 });
+      const detail = logError("admin.upload.cloudinary", error, {
+        fileName: file.name,
+        fileType: file.type,
+        fileSize: file.size,
+      });
+      // Fall through to local disk so editing is not blocked when Cloudinary is down.
+      cloudinaryWarning = `Cloudinary failed (${detail}) — saved to /uploads on this server instead.`;
     }
   }
 
   try {
     const url = await saveLocal(file, buffer);
-    return NextResponse.json({ ok: true, url, storage: "local" });
-  } catch {
+    return NextResponse.json({
+      ok: true,
+      url,
+      storage: "local",
+      warning: cloudinaryWarning,
+    });
+  } catch (error) {
+    const detail = logError("admin.upload.local", error, {
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+    });
     return NextResponse.json(
       {
         ok: false,
-        error: "Could not save image. Add Cloudinary under Account → Integrations, or check disk permissions.",
+        error: `Could not save image: ${detail}. Add Cloudinary under Account → Integrations, or check disk permissions.`,
       },
       { status: 500 },
     );

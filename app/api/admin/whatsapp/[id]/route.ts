@@ -19,6 +19,7 @@ export async function GET(_request: Request, { params }: Params) {
   });
   const bySlug = new Map(products.map((product) => [product.slug, product]));
   const message = adminFollowUpMessage({
+    firstName: order.firstName,
     orderNumber: order.orderNumber,
     status: order.status,
     totalNgn: order.totalNgn,

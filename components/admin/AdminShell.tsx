@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { VitalityIcon } from "@/components/VitalityIcon";
+import { ADMIN_IDLE_MS } from "@/lib/session";
 
 const LINKS = [
   { href: "/admin", label: "Orders", hint: "Checkouts and delivery" },
@@ -31,27 +32,51 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const lastTouch = useRef(0);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let debounce: ReturnType<typeof setTimeout> | null = null;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+    function goLogin() {
+      window.location.href = "/admin/login";
+    }
+
+    function armIdleLogout() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        void fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }).finally(
+          goLogin,
+        );
+      }, ADMIN_IDLE_MS);
+    }
 
     function touchSession() {
       const now = Date.now();
-      if (now - lastTouch.current < 60_000) return;
+      if (now - lastTouch.current < 60_000) {
+        armIdleLogout();
+        return;
+      }
       lastTouch.current = now;
+      armIdleLogout();
       void fetch("/api/admin/session/touch", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: "{}",
-      }).then(async (response) => {
-        if (response.status === 401) {
-          window.location.href = "/admin/login";
-        }
+      }).then((response) => {
+        if (response.status === 401) goLogin();
       });
     }
 
     function onActivity() {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(touchSession, 400);
+      if (document.visibilityState === "hidden") return;
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(touchSession, 400);
+    }
+
+    /** Leaving the tab must not refresh the session; returning re-checks expiry. */
+    function onVisibility() {
+      if (document.visibilityState !== "visible") return;
+      lastTouch.current = 0;
+      touchSession();
     }
 
     const windowEvents: Array<keyof WindowEventMap> = [
@@ -61,20 +86,36 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       "touchstart",
       "scroll",
     ];
-    for (const event of windowEvents) window.addEventListener(event, onActivity, { passive: true });
-    document.addEventListener("visibilitychange", onActivity);
+    for (const event of windowEvents) {
+      window.addEventListener(event, onActivity, { passive: true });
+    }
+    document.addEventListener("visibilitychange", onVisibility);
     touchSession();
     return () => {
-      if (timer) clearTimeout(timer);
-      for (const event of windowEvents) window.removeEventListener(event, onActivity);
-      document.removeEventListener("visibilitychange", onActivity);
+      if (debounce) clearTimeout(debounce);
+      if (idleTimer) clearTimeout(idleTimer);
+      for (const event of windowEvents) {
+        window.removeEventListener(event, onActivity);
+      }
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
   async function logout() {
+    if (pendingLogout) return;
     setPendingLogout(true);
-    await fetch("/api/admin/logout", { method: "POST" });
-    window.location.href = "/admin/login";
+    try {
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) {
+        setPendingLogout(false);
+        setConfirmLogout(false);
+        return;
+      }
+      window.location.href = "/admin/login";
+    } catch {
+      setPendingLogout(false);
+      setConfirmLogout(false);
+    }
   }
 
   const nav = (

@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CallConfirmButton } from "@/components/CallConfirmButton";
+import { EmailRetryButton } from "@/components/admin/EmailRetryButton";
 import { OrderActions } from "@/components/admin/OrderActions";
 import { prisma } from "@/lib/db";
 import { formatNgn } from "@/lib/orderPricing";
-import { statusLabel, toWaNumber, waMeUrl } from "@/lib/orders";
+import {
+  customerOutreachWhatsAppMessage,
+  statusLabel,
+  toWaNumber,
+  waMeUrl,
+} from "@/lib/orders";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -68,7 +74,11 @@ export default async function AdminOrderPage({ params }: Props) {
                   className="text-sm font-semibold underline underline-offset-2"
                   href={waMeUrl(
                     order.phone,
-                    `Hi ${order.firstName}, this is Thruxta Vitals about order ${order.orderNumber}.`,
+                    customerOutreachWhatsAppMessage({
+                      firstName: order.firstName,
+                      orderNumber: order.orderNumber,
+                      status: order.status,
+                    }),
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -112,11 +122,17 @@ export default async function AdminOrderPage({ params }: Props) {
             {order.emails.length === 0 ? (
               <p className="mt-2 text-sm text-black/60">None yet.</p>
             ) : (
-              <ul className="mt-3 space-y-2 text-sm">
+              <ul className="mt-3 space-y-3 text-sm">
                 {order.emails.map((email) => (
-                  <li key={email.id}>
-                    <span className="font-medium">{email.status}</span> · {email.to}
-                    <span className="block text-black/55">{email.subject}</span>
+                  <li key={email.id} className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="font-medium">{email.status}</span> · {email.to}
+                      <span className="block text-black/55">{email.subject}</span>
+                      {email.error ? (
+                        <span className="mt-0.5 block text-xs text-black/45">{email.error}</span>
+                      ) : null}
+                    </div>
+                    <EmailRetryButton emailId={email.id} status={email.status} />
                   </li>
                 ))}
               </ul>

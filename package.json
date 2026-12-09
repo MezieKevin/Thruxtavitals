@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:fresh": "sh -c 'lsof -tiTCP:3000 -sTCP:LISTEN | xargs kill 2>/dev/null; pkill -f \"Website Projects/Thruxtavitals/node_modules/.bin/next dev\" 2>/dev/null; sleep 1; next dev'",
     "build": "prisma generate && next build",
     "start": "prisma migrate deploy && prisma db seed && next start",
     "lint": "eslint",

@@ -5,9 +5,23 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /** Bump when Prisma schema fields change so HMR drops a stale client. */
-const SCHEMA_STAMP = "product.categoryId";
+const SCHEMA_STAMP = "postgres-url-normalize-1";
+
+function normalizeDatabaseUrl(): void {
+  const raw = process.env.DATABASE_URL;
+  if (typeof raw !== "string") return;
+  let value = raw.trim();
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  process.env.DATABASE_URL = value;
+}
 
 function createClient() {
+  normalizeDatabaseUrl();
   const client = new PrismaClient() as PrismaClient & { __schemaStamp?: string };
   client.__schemaStamp = SCHEMA_STAMP;
   return client;

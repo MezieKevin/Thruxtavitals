@@ -1,6 +1,7 @@
 import { compare, hash } from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { adminRequiresSetup } from "@/lib/adminOnboarding";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { guardWrite } from "@/lib/requestGuard";
@@ -33,16 +34,17 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Setup session required" }, { status: 401 });
   }
 
+  const setupDone = !adminRequiresSetup(admin);
   const response = NextResponse.json({
     ok: true,
     email: admin.email,
     passwordDone: !admin.mustChangePassword,
     totpEnabled: admin.totpEnabled,
-    onboardingComplete: admin.onboardingComplete,
+    onboardingComplete: setupDone,
   });
 
   // Stale setup cookie after local unlock / completed onboarding
-  if (admin.onboardingComplete && session.setupRequired) {
+  if (setupDone && session.setupRequired) {
     const token = await signAdminSession(admin.email);
     response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions());
   }
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
   if (!admin) {
     return NextResponse.json({ ok: false, error: "Setup session required" }, { status: 401 });
   }
-  if (admin.onboardingComplete) {
+  if (!adminRequiresSetup(admin)) {
     return NextResponse.json({ ok: false, error: "Setup already finished" }, { status: 400 });
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import { SiteSelect } from "@/components/SiteSelect";
 import { firstError, isEmail, minLength, required } from "@/lib/validate";
 
@@ -32,6 +32,7 @@ export function BroadcastForm({ customers }: { customers: BroadcastCustomer[] })
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [confirmSend, setConfirmSend] = useState(false);
+  const [confirmResult, setConfirmResult] = useState<ConfirmDialogResult | null>(null);
 
   const count = customers.length;
   const allLabel = count === 1 ? "1 customer" : `${count} customers`;
@@ -96,13 +97,26 @@ export function BroadcastForm({ customers }: { customers: BroadcastCustomer[] })
   function requestSend(event: React.FormEvent) {
     event.preventDefault();
     setMessage("");
+    setConfirmResult(null);
     if (!validate()) return;
     setConfirmSend(true);
   }
 
+  function closeConfirm() {
+    const wasOk = confirmResult?.ok;
+    setConfirmSend(false);
+    setConfirmResult(null);
+    setPending(false);
+    if (wasOk) {
+      window.location.href = "/admin/emails";
+    }
+  }
+
   async function send() {
+    if (pending || confirmResult) return;
     setPending(true);
     setMessage("");
+    setConfirmResult(null);
     try {
       const payload =
         audience === "all"
@@ -123,17 +137,47 @@ export function BroadcastForm({ customers }: { customers: BroadcastCustomer[] })
           ...payload,
         }),
       });
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        sent?: number;
+        queued?: number;
+        failed?: number;
+        failures?: { email: string; error: string }[];
+      };
       if (!response.ok) {
-        setMessage(data.error || "Could not send the broadcast");
+        const detail = data.error || "Could not send the broadcast";
+        setMessage(detail);
+        setConfirmResult({ ok: false, message: detail });
         return;
       }
-      window.location.href = "/admin/emails";
-    } catch {
-      setMessage("Could not send the broadcast");
+      const failed = data.failed ?? 0;
+      const sent = data.sent ?? 0;
+      const queued = data.queued ?? 0;
+      if (failed > 0 && sent + queued === 0) {
+        const firstFail = data.failures?.[0];
+        const detail =
+          firstFail?.error ||
+          data.error ||
+          `Broadcast failed for ${failed} recipient${failed === 1 ? "" : "s"}.`;
+        setMessage(detail);
+        setConfirmResult({ ok: false, message: detail });
+        return;
+      }
+      const summary =
+        failed > 0
+          ? `Sent ${sent}, queued ${queued}, failed ${failed}. Check Emails → Outbox for details.`
+          : sent > 0
+            ? `Broadcast sent (${sent} delivered).`
+            : `Broadcast queued (${queued || 1}). Check Emails → Outbox.`;
+      setMessage(summary);
+      setConfirmResult({ ok: true, message: summary });
+    } catch (error) {
+      const detail =
+        error instanceof Error ? error.message : "Could not send the broadcast";
+      setMessage(detail);
+      setConfirmResult({ ok: false, message: detail });
     } finally {
       setPending(false);
-      setConfirmSend(false);
     }
   }
 
@@ -308,9 +352,8 @@ export function BroadcastForm({ customers }: { customers: BroadcastCustomer[] })
         body={`This queues ${audience === "all" ? `email to ${recipientSummary}` : `one email to ${recipientSummary}`}. Make sure the subject and message are ready.`}
         confirmLabel="Send broadcast"
         pending={pending}
-        onCancel={() => {
-          if (!pending) setConfirmSend(false);
-        }}
+        result={confirmResult}
+        onCancel={closeConfirm}
         onConfirm={() => void send()}
       />
     </>

@@ -6,6 +6,7 @@ import {
   readIdempotencyKey,
   saveIdempotentResponse,
 } from "@/lib/idempotency";
+import { logError, logFailure } from "@/lib/logError";
 import { OrderError, placeOrder } from "@/lib/placeOrder";
 import { clientIp, rateLimitAsync } from "@/lib/rateLimit";
 import { guardWrite } from "@/lib/requestGuard";
@@ -58,11 +59,16 @@ export async function POST(request: Request) {
     return NextResponse.json(payload);
   } catch (error) {
     if (error instanceof OrderError) {
+      logFailure("order.api", error.message, { status: error.status });
       return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
     }
     if (error instanceof SyntaxError) {
       return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
     }
-    return NextResponse.json({ ok: false, error: "Could not save the order" }, { status: 500 });
+    const detail = logError("order.api", error);
+    return NextResponse.json(
+      { ok: false, error: `Could not save the order: ${detail}` },
+      { status: 500 },
+    );
   }
 }

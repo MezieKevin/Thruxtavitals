@@ -1,9 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  /* Guest page fills: white + bright brand green for surface bands. */
+  /* Guest page fills — each band is independent. */
   --background: #ffffff;
-  --surface: #c9fa49;
+  /* Under-hero promo strip only: bright brand lime, slightly dimmed */
+  --band-promo: #d4f05a;
+  /* Bestsellers section only */
+  --band-bestsellers: #0a0a0a;
+  /* Why Buy section only */
+  --band-ink: #0a0a0a;
+  --surface: var(--band-promo);
   --foreground: #000000;
   --accent: #c9fa49;
 }
@@ -11,6 +17,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-band-promo: var(--band-promo);
+  --color-band-bestsellers: var(--band-bestsellers);
+  --color-band-ink: var(--band-ink);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);

@@ -11,12 +11,16 @@ export function buildSubmittedReviewWhatsAppMessage(opts: {
   productLabel?: string;
 }): string {
   const lines = [
-    "Hi Thruxta Vitals — my review:",
+    "Hello Thruxta Vitals,",
+    "",
+    "I would like to share the following product review:",
     opts.productLabel ? `Product: ${opts.productLabel}` : null,
     `Name: ${opts.name.trim()}`,
     `Rating: ${opts.rating} / 5`,
     "",
     opts.review.trim(),
+    "",
+    "Thank you.",
   ].filter((x): x is string => Boolean(x));
   return lines.join("\n");
 }

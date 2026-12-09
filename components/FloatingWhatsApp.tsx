@@ -1,6 +1,10 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useModalOverlayOptional } from "@/components/ModalOverlayContext";
+import { dismissForSession, isSessionDismissed } from "@/lib/dismissSession";
+
+const DISMISS_KEY = "floating-whatsapp";
 
 function WhatsAppGlyph({ className }: { className?: string }) {
   return (
@@ -19,7 +23,6 @@ export function FloatingWhatsApp({
   phone,
   waNumber,
   hours,
-  cms = false,
 }: {
   phone: string;
   waNumber: string;
@@ -27,34 +30,49 @@ export function FloatingWhatsApp({
   cms?: boolean;
 }) {
   const overlay = useModalOverlayOptional();
+  const [visible, setVisible] = useState(() => !isSessionDismissed(DISMISS_KEY));
 
-  if (overlay && overlay.openCount > 0) {
+  const dismiss = useCallback(() => {
+    dismissForSession(DISMISS_KEY);
+    setVisible(false);
+  }, []);
+
+  if (!visible || (overlay && overlay.openCount > 0)) {
     return null;
   }
 
   return (
     <div className="pointer-events-none fixed bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] left-3 z-[46] flex flex-col items-start gap-1 sm:bottom-[calc(8rem+env(safe-area-inset-bottom,0px))] sm:left-5">
-      <a
-        href={`https://wa.me/${waNumber}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={`WhatsApp ${phone}. ${hours}`}
-        className="pointer-events-auto flex flex-col items-center gap-1 rounded-2xl shadow-xl transition hover:scale-[1.03] hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
-      >
-        <span className="sr-only">Open WhatsApp {phone}. {hours}</span>
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white sm:h-16 sm:w-16">
-          <WhatsAppGlyph className="h-8 w-8 sm:h-9 sm:w-9" />
-        </span>
-        <span className="max-w-[7.5rem] rounded-lg bg-black/85 px-2 py-1 text-center text-[10px] font-semibold leading-tight text-white shadow-md sm:max-w-none sm:text-xs">
-          <span className="block text-[#b8f5c4]">WhatsApp · 24/7</span>
-          <span className="mt-0.5 block font-normal text-white/90">
-            Call/text 9am–6pm
+      <div className="pointer-events-auto relative">
+        <button
+          type="button"
+          onClick={dismiss}
+          className="absolute -right-1.5 -top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black text-sm font-medium leading-none text-white shadow-md transition hover:bg-black/85"
+          aria-label="Hide WhatsApp button"
+        >
+          ×
+        </button>
+        <a
+          href={`https://wa.me/${waNumber}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`WhatsApp ${phone}. ${hours}`}
+          className="flex flex-col items-center gap-1 rounded-2xl shadow-xl transition hover:scale-[1.03] hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+        >
+          <span className="sr-only">
+            Open WhatsApp {phone}. {hours}
           </span>
-          <span className="mt-0.5 block text-white" data-cms={cms ? "phone" : undefined} data-cms-group={cms ? "settings" : undefined}>
-            {phone}
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white sm:h-16 sm:w-16">
+            <WhatsAppGlyph className="h-8 w-8 sm:h-9 sm:w-9" />
           </span>
-        </span>
-      </a>
+          <span className="max-w-[7.5rem] rounded-lg bg-black/85 px-2 py-1 text-center text-[10px] font-semibold leading-tight text-white shadow-md sm:max-w-none sm:text-xs">
+            <span className="block text-[#b8f5c4]">WhatsApp · 24/7</span>
+            <span className="mt-0.5 block font-normal text-white/90">
+              Call/text 9am–6pm
+            </span>
+          </span>
+        </a>
+      </div>
     </div>
   );
 }

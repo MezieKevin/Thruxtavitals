@@ -372,40 +372,37 @@ export function OrderModal({
         headers: { "Idempotency-Key": orderIdempotencyKey.current },
         dedupeKey: `order:submit:${orderIdempotencyKey.current}`,
       });
-      if (!data.orderNumber) {
-        setSubmitError(data.error || "Could not place the order");
+      if (!data.ok || !data.orderNumber) {
+        setSubmitError(data.error || "Order failed — please try again.");
         setCaptchaToken("");
         setCaptchaReset((n) => n + 1);
         setSubmitting(false);
         return;
       }
       setOrderNumber(data.orderNumber);
-      setCustomerEmailSent(Boolean(data.notified?.customerEmail));
+      const emailStatus = data.notified?.customerEmail;
+      setCustomerEmailSent(emailStatus === "queued" || emailStatus === "sent");
+
+      const finalSnapshot =
+        buildOrderSnapshotFromCart(cartLinesRef.current, catalog) ?? snapshotForPayload;
+
+      try {
+        await updateCart({ clear: true });
+        setCartLines([]);
+      } catch {
+        // Order already placed — keep success UI even if cart clear fails.
+      }
+
+      setCompletedAt(new Date());
+      setOrderSnapshot(finalSnapshot);
+      setStep("complete");
+      setSubmitting(false);
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Could not place the order");
+      setSubmitError(error instanceof Error ? error.message : "Order failed — please try again.");
       setCaptchaToken("");
       setCaptchaReset((n) => n + 1);
       setSubmitting(false);
-      return;
     }
-
-    const finalSnapshot = buildOrderSnapshotFromCart(cartLinesRef.current, catalog);
-    if (!finalSnapshot) {
-      setSubmitting(false);
-      return;
-    }
-
-    try {
-      await updateCart({ clear: true });
-      setCartLines([]);
-    } catch {
-      // Order already placed — keep success UI even if cart clear fails.
-    }
-
-    setCompletedAt(new Date());
-    setOrderSnapshot(finalSnapshot);
-    setStep("complete");
-    setSubmitting(false);
   };
 
   if (!open) return null;
@@ -796,16 +793,6 @@ export function OrderModal({
                 />
                 I confirm these products and quantities — bill me on delivery.
               </label>
-
-              <div className="rounded-xl border border-black/10 bg-zinc-50 p-4 text-xs leading-relaxed text-black/80">
-                <p className="font-bold text-black">
-                  Our promise to you
-                </p>
-                <p className="mt-2">
-                  Real specs, careful sourcing, labels you can trust. If something
-                  isn&apos;t right, talk to us — we want you coming back.
-                </p>
-              </div>
 
               <CaptchaField onToken={setCaptchaToken} resetSignal={captchaReset} />
 

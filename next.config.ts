@@ -31,7 +31,19 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  images: { unoptimized: true },
+  images: {
+    // Compress/resize local /public assets; Cloudinary URLs are also rewritten at render time.
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      },
+    ],
+  },
   async headers() {
     const adminNoIndex = [
       { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },

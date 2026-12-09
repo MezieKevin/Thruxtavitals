@@ -10,7 +10,7 @@ export const SITE_COPY_DEFAULTS = {
   heroHeadline: "Reclaim Your Energy, Drive & Fertility.",
   heroBody:
     "Premium CoQ10 and Testosterone Booster Plus designed for men and women. Support natural energy, sexual desire, reproductive health, and overall vitality with trusted, science-backed supplements.",
-  homeHeroImage: "/images/Romantic Wellness Supplement Bedroom Ad.png",
+  homeHeroImage: "/images/home-hero.png",
   heroPay: "Pay on Delivery",
   heroWhatsapp: "WhatsApp Support 24/7",
   heroDelivery: "Fast Delivery Across Nigeria",
@@ -72,7 +72,7 @@ export const SITE_COPY_DEFAULTS = {
   shopHeadline: "Choose what you need — Pay on Delivery",
   shopBody:
     "Browse our energy and vitality products, check the full specs, then place your order in a few taps.",
-  shopHeroImage: "/images/Tender Lime-Green Bedside Embrace.png",
+  shopHeroImage: "/images/shop-hero.png",
   shopPay: "Pay on Delivery",
   shopWhatsapp: "WhatsApp Support 24/7",
   shopDelivery: "Fast Delivery Across Nigeria",

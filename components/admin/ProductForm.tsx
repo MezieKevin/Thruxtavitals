@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AdminToggle } from "@/components/admin/AdminToggle";
 import { FieldCharCount } from "@/components/admin/FieldCharCount";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import { SiteSelect } from "@/components/SiteSelect";
 import { PRODUCT_LIMITS, clampText } from "@/lib/fieldLimits";
 import { productPriceView } from "@/lib/productPricing";
@@ -99,6 +99,8 @@ export function ProductForm({
   const [pending, setPending] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
+  const [saveResult, setSaveResult] = useState<ConfirmDialogResult | null>(null);
+  const [deleteResult, setDeleteResult] = useState<ConfirmDialogResult | null>(null);
   const [draftSpec, setDraftSpec] = useState("");
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [newCategoryLabel, setNewCategoryLabel] = useState("");
@@ -245,73 +247,115 @@ export function ProductForm({
   function requestSave(event: React.FormEvent) {
     event.preventDefault();
     setMessage("");
+    setSaveResult(null);
     if (!validate()) return;
     setConfirmSave(true);
   }
 
+  function closeSaveDialog() {
+    const ok = saveResult?.ok;
+    const created = mode === "create" && ok;
+    setConfirmSave(false);
+    setSaveResult(null);
+    setPending(false);
+    if (created) window.location.href = "/admin/products";
+  }
+
+  function closeDeleteDialog() {
+    const ok = deleteResult?.ok;
+    setConfirmDelete(false);
+    setDeleteResult(null);
+    setPending(false);
+    if (ok) window.location.href = "/admin/products";
+  }
+
   async function save() {
+    if (pending || saveResult) return;
     setPending(true);
     setMessage("");
-    const payload = {
-      slug: clampText(fields.slug, PRODUCT_LIMITS.slug),
-      name: clampText(fields.name.trim(), PRODUCT_LIMITS.name),
-      subtitle: clampText(fields.subtitle.trim(), PRODUCT_LIMITS.subtitle),
-      brand: clampText(fields.brand.trim(), PRODUCT_LIMITS.brand),
-      tagline: clampText(fields.tagline.trim(), PRODUCT_LIMITS.tagline),
-      detailIntro: clampText(fields.detailIntro.trim(), PRODUCT_LIMITS.detailIntro),
-      priceNgn: Number(fields.priceNgn),
-      compareAtNgn: showDiscount
-        ? Math.max(0, Math.round(Number(fields.compareAtNgn) || 0))
-        : 0,
-      // Empty so storefront always derives "% OFF" from compare-at vs sale price.
-      promoLabel: "",
-      stockQty: Math.max(0, Math.round(Number(fields.stockQty) || 0)),
-      available: Math.max(0, Math.round(Number(fields.stockQty) || 0)) > 0,
-      status: fields.status,
-      stockNote: clampText(fields.stockNote.trim(), PRODUCT_LIMITS.stockNote),
-      image: clampText(fields.image.trim(), PRODUCT_LIMITS.imageUrl),
-      imageAlt: clampText(fields.imageAlt.trim(), PRODUCT_LIMITS.imageAlt),
-      lifestyleImage: clampText(fields.lifestyleImage.trim(), PRODUCT_LIMITS.imageUrl),
-      specs: fields.specs
-        .map((spec) => clampText(spec.trim(), PRODUCT_LIMITS.spec))
-        .filter(Boolean)
-        .slice(0, PRODUCT_LIMITS.specsMax),
-      categoryId: fields.categoryId,
-      showOnHome: fields.showOnHome,
-      variants: variantsFromDrafts(),
-    };
-    const response = await fetch(
-      mode === "create" ? "/api/admin/products" : `/api/admin/products/${product.slug}`,
-      {
-        method: mode === "create" ? "POST" : "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
-    const data = (await response.json()) as { error?: string; product?: { slug: string } };
-    setPending(false);
-    setConfirmSave(false);
-    if (!response.ok) {
-      setMessage(data.error || "Could not save");
-      return;
+    setSaveResult(null);
+    try {
+      const payload = {
+        slug: clampText(fields.slug, PRODUCT_LIMITS.slug),
+        name: clampText(fields.name.trim(), PRODUCT_LIMITS.name),
+        subtitle: clampText(fields.subtitle.trim(), PRODUCT_LIMITS.subtitle),
+        brand: clampText(fields.brand.trim(), PRODUCT_LIMITS.brand),
+        tagline: clampText(fields.tagline.trim(), PRODUCT_LIMITS.tagline),
+        detailIntro: clampText(fields.detailIntro.trim(), PRODUCT_LIMITS.detailIntro),
+        priceNgn: Number(fields.priceNgn),
+        compareAtNgn: showDiscount
+          ? Math.max(0, Math.round(Number(fields.compareAtNgn) || 0))
+          : 0,
+        // Empty so storefront always derives "% OFF" from compare-at vs sale price.
+        promoLabel: "",
+        stockQty: Math.max(0, Math.round(Number(fields.stockQty) || 0)),
+        available: Math.max(0, Math.round(Number(fields.stockQty) || 0)) > 0,
+        status: fields.status,
+        stockNote: clampText(fields.stockNote.trim(), PRODUCT_LIMITS.stockNote),
+        image: clampText(fields.image.trim(), PRODUCT_LIMITS.imageUrl),
+        imageAlt: clampText(fields.imageAlt.trim(), PRODUCT_LIMITS.imageAlt),
+        lifestyleImage: clampText(fields.lifestyleImage.trim(), PRODUCT_LIMITS.imageUrl),
+        specs: fields.specs
+          .map((spec) => clampText(spec.trim(), PRODUCT_LIMITS.spec))
+          .filter(Boolean)
+          .slice(0, PRODUCT_LIMITS.specsMax),
+        categoryId: fields.categoryId,
+        showOnHome: fields.showOnHome,
+        variants: variantsFromDrafts(),
+      };
+      const response = await fetch(
+        mode === "create" ? "/api/admin/products" : `/api/admin/products/${product.slug}`,
+        {
+          method: mode === "create" ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        product?: { slug: string };
+      };
+      if (!response.ok) {
+        const detail = data.error || "Could not save";
+        setMessage(detail);
+        setSaveResult({ ok: false, message: detail });
+        return;
+      }
+      setMessage("Saved");
+      setSaveResult({
+        ok: true,
+        message: mode === "create" ? "Product added." : "Product saved.",
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not save";
+      setMessage(detail);
+      setSaveResult({ ok: false, message: detail });
+    } finally {
+      setPending(false);
     }
-    if (mode === "create" && data.product) {
-      window.location.href = "/admin/products";
-      return;
-    }
-    setMessage("Saved");
   }
 
   async function remove() {
+    if (pending || deleteResult) return;
     setPending(true);
-    const response = await fetch(`/api/admin/products/${product.slug}`, { method: "DELETE" });
-    if (!response.ok) {
+    setDeleteResult(null);
+    try {
+      const response = await fetch(`/api/admin/products/${product.slug}`, { method: "DELETE" });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        const detail = data.error || "Could not delete";
+        setMessage(detail);
+        setDeleteResult({ ok: false, message: detail });
+        return;
+      }
+      setDeleteResult({ ok: true, message: "Product deleted." });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not delete";
+      setMessage(detail);
+      setDeleteResult({ ok: false, message: detail });
+    } finally {
       setPending(false);
-      setConfirmDelete(false);
-      setMessage("Could not delete");
-      return;
     }
-    window.location.href = "/admin/products";
   }
 
   const live = fields.status === "published";
@@ -910,9 +954,8 @@ export function ProductForm({
         }
         confirmLabel={mode === "create" ? "Add product" : "Save changes"}
         pending={pending}
-        onCancel={() => {
-          if (!pending) setConfirmSave(false);
-        }}
+        result={saveResult}
+        onCancel={closeSaveDialog}
         onConfirm={() => void save()}
       />
       <ConfirmDialog
@@ -922,9 +965,8 @@ export function ProductForm({
         confirmLabel="Delete product"
         tone="danger"
         pending={pending}
-        onCancel={() => {
-          if (!pending) setConfirmDelete(false);
-        }}
+        result={deleteResult}
+        onCancel={closeDeleteDialog}
         onConfirm={() => void remove()}
       />
     </>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -15,8 +14,10 @@ import { DismissiblePromoGif } from "@/components/DismissiblePromoGif";
 import { ProductOrderActions } from "@/components/ProductOrderActions";
 import { ProductPrice } from "@/components/ProductPrice";
 import { PromoCelebration } from "@/components/PromoCelebration";
+import { SiteImage } from "@/components/SiteImage";
 import { getCatalogProduct, getCatalogProducts, getReviewsForProduct, getSiteCopy } from "@/lib/catalog";
 import { isCmsPreview } from "@/lib/cms";
+import { IMAGE_WIDTH } from "@/lib/imageUrl";
 import { productPriceView } from "@/lib/productPricing";
 import { toWaNumber } from "@/lib/orders";
 import {
@@ -125,7 +126,7 @@ export default async function ProductOrderPage({ params }: Props) {
         </nav>
 
         {slug === "testosterone-booster-plus" ? (
-          <div className="border-b border-black/10 bg-surface px-4 py-6 sm:px-6 sm:py-8">
+          <div className="border-b border-black/10 bg-band-promo px-4 py-6 sm:px-6 sm:py-8">
             <div className="mx-auto max-w-6xl">
               <DismissiblePromoGif variant="inline" />
             </div>
@@ -139,22 +140,24 @@ export default async function ProductOrderPage({ params }: Props) {
                 className="relative aspect-square overflow-hidden rounded-2xl border-2 border-black bg-black/5"
                 data-cms-hint={cms ? `/admin/products/${slug}` : undefined}
               >
-                <Image
+                <SiteImage
                   src={product.image}
                   alt={product.imageAlt}
                   fill
                   priority
                   className="object-cover"
+                  deliveryWidth={IMAGE_WIDTH.detail}
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
               </div>
               {product.lifestyleImage ? (
                 <div className="relative hidden aspect-[3/2] overflow-hidden rounded-2xl border-2 border-black bg-[#c9fa49] lg:block">
-                  <Image
+                  <SiteImage
                     src={product.lifestyleImage}
                     alt={`${product.name} lifestyle`}
                     fill
                     className="object-cover object-top"
+                    deliveryWidth={IMAGE_WIDTH.detail}
                     sizes="50vw"
                   />
                 </div>
@@ -286,11 +289,12 @@ export default async function ProductOrderPage({ params }: Props) {
 
           {product.lifestyleImage ? (
             <div className="relative mt-10 aspect-[3/2] overflow-hidden rounded-2xl border-2 border-black bg-[#c9fa49] lg:hidden">
-              <Image
+              <SiteImage
                 src={product.lifestyleImage}
                 alt={`${product.name} lifestyle`}
                 fill
                 className="object-cover object-top"
+                deliveryWidth={IMAGE_WIDTH.hero}
                 sizes="100vw"
               />
             </div>
@@ -299,7 +303,7 @@ export default async function ProductOrderPage({ params }: Props) {
 
         {crossSellItems.length > 0 ? (
           <section
-            className="border-t border-black/10 bg-surface px-4 py-8 sm:px-6 sm:py-10"
+            className="border-t border-black/10 bg-band-promo px-4 py-8 sm:px-6 sm:py-10"
             aria-labelledby="other-products-heading"
           >
             <div className="mx-auto max-w-6xl">

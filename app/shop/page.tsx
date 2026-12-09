@@ -172,7 +172,7 @@ export default async function ShopPage() {
           </div>
         </section>
 
-        <div className="border-b border-black/10 bg-surface px-4 py-6 sm:px-6 sm:py-8">
+        <div className="border-b border-black/10 bg-band-promo px-4 py-6 sm:px-6 sm:py-8">
           <div className="mx-auto max-w-6xl">
             <DismissiblePromoGif variant="inline" />
           </div>

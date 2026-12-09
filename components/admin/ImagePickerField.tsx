@@ -48,13 +48,19 @@ export function ImagePickerField({
         url?: string;
         error?: string;
         storage?: string;
+        warning?: string;
       };
       if (!response.ok || !data.url) {
         setError(data.error || "Upload failed");
         return;
       }
       onChange(data.url);
-      setNote(data.storage === "local" ? "Saved locally — add Cloudinary to host remotely." : "Uploaded.");
+      setNote(
+        data.warning ||
+          (data.storage === "local"
+            ? "Saved locally — add Cloudinary to host remotely."
+            : "Uploaded."),
+      );
     } catch {
       setError("Upload failed");
     } finally {

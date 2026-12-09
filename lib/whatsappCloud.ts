@@ -1,4 +1,5 @@
 import { getAppSetting } from "@/lib/appSettings";
+import { errorDetail, logError, logFailure } from "@/lib/logError";
 import { shouldSendOutbound } from "@/lib/runtimeEnv";
 
 type SendResult = { sent: boolean; error?: string };
@@ -34,16 +35,25 @@ async function postMessage(
           "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(12_000),
       },
     );
     if (!response.ok) {
-      const detail = await response.text();
-      return { sent: false, error: detail.slice(0, 500) };
+      const body = (await response.text()).slice(0, 500);
+      const detail = logFailure(
+        "whatsapp.send",
+        `WhatsApp API HTTP ${response.status}: ${body || response.statusText}`,
+        { phoneNumberId, type: payload.type },
+      );
+      return { sent: false, error: detail };
     }
     return { sent: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "WhatsApp send failed";
-    return { sent: false, error: message };
+    const message = logError("whatsapp.send", error, {
+      phoneNumberId,
+      type: payload.type,
+    });
+    return { sent: false, error: message || errorDetail(error) };
   }
 }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { logError } from "@/lib/logError";
 import { isOrderStatus } from "@/lib/orders";
 import { guardWrite } from "@/lib/requestGuard";
 
@@ -66,7 +67,11 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json({ ok: false, error: "Order not found" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, order });
-  } catch {
-    return NextResponse.json({ ok: false, error: "Could not update the order" }, { status: 500 });
+  } catch (error) {
+    const detail = logError("admin.order.update", error, { orderId: id, status });
+    return NextResponse.json(
+      { ok: false, error: `Could not update the order: ${detail}` },
+      { status: 500 },
+    );
   }
 }

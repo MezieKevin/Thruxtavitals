@@ -15,17 +15,30 @@ async function main() {
   }
 
   const passwordHash = await hash(password, 12);
+  // Production must force password change + 2FA. Local can skip the wizard.
+  const forceFirstLoginSetup =
+    process.env.APP_ENV === "production" ||
+    (process.env.NODE_ENV === "production" && process.env.APP_ENV !== "local");
+
   const existing = await prisma.admin.findUnique({ where: { email } });
   if (existing) {
-    // Keep password / onboarding state for an already-bootstrapped admin.
+    // Repair prod admins that were seeded as "already onboarded" without 2FA.
+    if (forceFirstLoginSetup && !existing.totpEnabled && existing.onboardingComplete) {
+      await prisma.admin.update({
+        where: { email },
+        data: {
+          onboardingComplete: false,
+          mustChangePassword: true,
+        },
+      });
+    }
   } else {
     await prisma.admin.create({
       data: {
         email,
         passwordHash,
-        // Local/dev: skip forced first-time setup wizard
-        mustChangePassword: false,
-        onboardingComplete: true,
+        mustChangePassword: forceFirstLoginSetup,
+        onboardingComplete: !forceFirstLoginSetup,
         totpEnabled: false,
         totpSecret: "",
       },

@@ -12,6 +12,7 @@ import {
   rateLimitAsync,
 } from "@/lib/rateLimit";
 import { guardWrite } from "@/lib/requestGuard";
+import { adminRequiresSetup } from "@/lib/adminOnboarding";
 import {
   ADMIN_COOKIE,
   ADMIN_PENDING_COOKIE,
@@ -147,7 +148,7 @@ export async function POST(request: Request) {
 
   await Promise.all([clearRateLimit(keys.ip), clearRateLimit(keys.email)]);
 
-  if (!admin.onboardingComplete) {
+  if (adminRequiresSetup(admin)) {
     const token = await signAdminSession(admin.email, { setupRequired: true });
     await writeAudit({
       actor: admin.email,
@@ -172,6 +173,7 @@ export async function POST(request: Request) {
     return response;
   }
 
+  // Local-only fallback when 2FA is not enabled.
   const token = await signAdminSession(admin.email);
   await writeAudit({ actor: admin.email, action: "admin.login.success", request });
   const response = NextResponse.json({ ok: true, requires2fa: false, requiresSetup: false });

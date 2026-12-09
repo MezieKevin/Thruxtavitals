@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { adminRequiresSetup } from "@/lib/adminOnboarding";
 import { prisma } from "@/lib/db";
 import {
   ADMIN_COOKIE,
@@ -25,9 +26,13 @@ export async function POST() {
   if (session.setupRequired) {
     const admin = await prisma.admin.findUnique({
       where: { email: session.email },
-      select: { onboardingComplete: true },
+      select: {
+        onboardingComplete: true,
+        mustChangePassword: true,
+        totpEnabled: true,
+      },
     });
-    if (admin?.onboardingComplete) {
+    if (admin && !adminRequiresSetup(admin)) {
       cookieValue = await signAdminSession(session.email);
     }
   }

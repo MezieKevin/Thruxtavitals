@@ -1,6 +1,7 @@
-import Image from "next/image";
+import { SiteImage } from "@/components/SiteImage";
 import { getSiteCopy } from "@/lib/catalog";
 import { isCmsPreview } from "@/lib/cms";
+import { IMAGE_WIDTH } from "@/lib/imageUrl";
 import { SITE_COPY_DEFAULTS, type SiteCopyKey } from "@/lib/siteCopy";
 
 export async function CmsImage({
@@ -27,16 +28,17 @@ export async function CmsImage({
   if (!src) return null;
 
   const image = fill ? (
-    <Image
+    <SiteImage
       src={src}
       alt={alt}
       fill
       priority={priority}
       sizes={sizes}
       className={className}
+      deliveryWidth={IMAGE_WIDTH.hero}
     />
   ) : (
-    <Image
+    <SiteImage
       src={src}
       alt={alt}
       width={width ?? 800}
@@ -44,6 +46,7 @@ export async function CmsImage({
       priority={priority}
       sizes={sizes}
       className={className}
+      deliveryWidth={width && width < 500 ? IMAGE_WIDTH.logo : IMAGE_WIDTH.detail}
     />
   );
 

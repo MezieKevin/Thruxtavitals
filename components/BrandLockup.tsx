@@ -2,6 +2,7 @@ import { VitalityIcon } from "@/components/VitalityIcon";
 import { BRAND_LOGO_SRC } from "@/lib/brand";
 import { getSiteCopy } from "@/lib/catalog";
 import { isCmsPreview } from "@/lib/cms";
+import { IMAGE_WIDTH, optimizedImageSrc } from "@/lib/imageUrl";
 import { brandParts } from "@/lib/siteCopy";
 
 export async function BrandLockup({
@@ -28,7 +29,7 @@ export async function BrandLockup({
     return (
       // eslint-disable-next-line @next/next/no-img-element -- admin-supplied logo path or URL
       <img
-        src={src}
+        src={optimizedImageSrc(src, { width: IMAGE_WIDTH.logo })}
         alt={copy.brandName}
         className={`${variant === "footer" ? "h-11" : "h-8"} w-auto ${className ?? ""}`}
         {...mark}

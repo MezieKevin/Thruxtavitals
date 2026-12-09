@@ -208,7 +208,7 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
                   label={COPY_LABELS[key]}
                   value={copy[key]}
                   onChange={(value) => setCopy({ ...copy, [key]: value })}
-                  placeholder="/images/THRUXTA VITALS Neon Pulse Logo.png"
+                  placeholder="/images/thruxta-vitals-neon-pulse-logo.png"
                   hint="Click the preview to upload a logo from your computer."
                   previewAlt={copy.brandName || "Logo"}
                 />

@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { ProductPrice } from "@/components/ProductPrice";
+import { SiteImage } from "@/components/SiteImage";
 import type { CatalogProduct } from "@/lib/catalog";
+import { IMAGE_WIDTH } from "@/lib/imageUrl";
 import { productPriceView } from "@/lib/productPricing";
 
 function badgeFor(slug: string): { text: string; className: string } {
@@ -75,11 +76,12 @@ export function ProductShopCard({
             {pricing.label}
           </span>
         ) : null}
-        <Image
+        <SiteImage
           src={product.image}
           alt={product.imageAlt}
           fill
           className="object-cover transition group-hover:opacity-95"
+          deliveryWidth={IMAGE_WIDTH.card}
           sizes={
             carousel
               ? listClassName

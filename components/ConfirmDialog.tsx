@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { VitalityIcon } from "@/components/VitalityIcon";
 
+export type ConfirmDialogResult = {
+  ok: boolean;
+  message: string;
+};
+
 export function ConfirmDialog({
   open,
   title,
@@ -12,6 +17,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   tone = "default",
   pending = false,
+  result = null,
   onConfirm,
   onCancel,
 }: {
@@ -22,17 +28,20 @@ export function ConfirmDialog({
   cancelLabel?: string;
   tone?: "default" | "danger";
   pending?: boolean;
+  /** When set, dialog shows this outcome instead of staying on Working… */
+  result?: ConfirmDialogResult | null;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const [mounted, setMounted] = useState(false);
+  const settled = Boolean(result);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !pending) onCancel();
+      if (event.key === "Escape" && (!pending || settled)) onCancel();
     }
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -41,7 +50,7 @@ export function ConfirmDialog({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, pending, onCancel]);
+  }, [open, pending, settled, onCancel]);
 
   if (!open || !mounted) return null;
 
@@ -54,9 +63,9 @@ export function ConfirmDialog({
         type="button"
         className="absolute inset-0 bg-black/60 backdrop-blur-[2px] soft-fade-in"
         aria-label="Close"
-        disabled={pending}
+        disabled={pending && !settled}
         onClick={() => {
-          if (!pending) onCancel();
+          if (!pending || settled) onCancel();
         }}
       />
       <div
@@ -75,30 +84,44 @@ export function ConfirmDialog({
             Thruxta Vitals
           </p>
           <h2 id="confirm-title" className="mt-2 text-xl font-semibold tracking-tight text-white">
-            {title}
+            {settled ? (result!.ok ? "Done" : "Something went wrong") : title}
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-white/70">{body}</p>
+          <p className="mt-3 text-sm leading-relaxed text-white/70">
+            {settled ? result!.message : body}
+          </p>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              disabled={pending}
-              onClick={onCancel}
-              className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold text-white soft-press transition hover:bg-white/10 disabled:opacity-60"
-            >
-              {cancelLabel}
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={onConfirm}
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold soft-press transition disabled:opacity-60 ${
-                tone === "danger"
-                  ? "bg-red-500 text-white hover:bg-red-400"
-                  : "bg-[#c9fa49] text-black hover:brightness-95"
-              }`}
-            >
-              {pending ? "Working…" : confirmLabel}
-            </button>
+            {settled ? (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rounded-full bg-[#c9fa49] px-5 py-2.5 text-sm font-semibold text-black soft-press transition hover:brightness-95"
+              >
+                Close
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={onCancel}
+                  className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold text-white soft-press transition hover:bg-white/10 disabled:opacity-60"
+                >
+                  {cancelLabel}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={onConfirm}
+                  className={`rounded-full px-5 py-2.5 text-sm font-semibold soft-press transition disabled:opacity-60 ${
+                    tone === "danger"
+                      ? "bg-red-500 text-white hover:bg-red-400"
+                      : "bg-[#c9fa49] text-black hover:brightness-95"
+                  }`}
+                >
+                  {pending ? "Working…" : confirmLabel}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

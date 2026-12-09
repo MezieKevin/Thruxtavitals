@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-const STORAGE_KEY = "thruxta_promo_gif_dismissed_v1";
+import { useCallback, useState } from "react";
+import { dismissForSession, isSessionDismissed } from "@/lib/dismissSession";
 
 type DismissiblePromoGifProps = {
   variant: "floating" | "inline";
@@ -13,29 +12,15 @@ export function DismissiblePromoGif({
   variant,
   className = "",
 }: DismissiblePromoGifProps) {
-  const [visible, setVisible] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      try {
-        setVisible(!sessionStorage.getItem(STORAGE_KEY));
-      } catch {
-        setVisible(true);
-      }
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
+  const key = `promo-gif-${variant}`;
+  const [visible, setVisible] = useState(() => !isSessionDismissed(key));
 
   const dismiss = useCallback(() => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      /* ignore */
-    }
+    dismissForSession(key);
     setVisible(false);
-  }, []);
+  }, [key]);
 
-  if (visible === null || !visible) return null;
+  if (!visible) return null;
 
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- animated GIF

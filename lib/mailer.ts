@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { getAppSetting } from "@/lib/appSettings";
 import { prisma } from "@/lib/db";
 import type { EmailContent } from "@/lib/emailTemplates";
+import { logError, logFailure } from "@/lib/logError";
 import { isLocalRuntime, shouldSendOutbound } from "@/lib/runtimeEnv";
 import {
   adminLoginAlertEmail,
@@ -73,6 +74,8 @@ export async function queueEmailMessage(input: {
   orderId?: string;
   kind?: EmailKind;
   listUnsubscribeUrl?: string;
+  /** When false, save the row and deliver in the background (order checkout). Default true. */
+  waitForDelivery?: boolean;
 }) {
   const message = await prisma.emailMessage.create({
     data: {
@@ -85,32 +88,60 @@ export async function queueEmailMessage(input: {
       listUnsubscribe: input.listUnsubscribeUrl || "",
     },
   });
+  if (input.waitForDelivery === false) {
+    void deliverEmail(message.id).catch((error) => {
+      logError("email.deliver.background", error, {
+        emailId: message.id,
+        kind: input.kind || "",
+        to: input.to,
+        orderId: input.orderId || "",
+      });
+    });
+    return message;
+  }
   await deliverEmail(message.id);
   return prisma.emailMessage.findUnique({ where: { id: message.id } });
 }
 
-export async function deliverEmail(id: string): Promise<void> {
+export type DeliverEmailResult = {
+  status: string;
+  error: string;
+};
+
+export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
   const message = await prisma.emailMessage.findUnique({ where: { id } });
-  if (!message) return;
+  if (!message) {
+    const error = logFailure("email.deliver", "Email message not found", { emailId: id });
+    return { status: "failed", error };
+  }
   const smtp = await smtpConfig();
   if (!smtp) {
+    const error = logFailure(
+      "email.deliver",
+      "SMTP is not configured (set host, user, and password under Account → Integrations)",
+      { emailId: id, kind: message.kind, to: message.to, orderId: message.orderId || "" },
+    );
     await prisma.emailMessage.update({
       where: { id },
-      data: { status: "queued", error: "SMTP is not configured" },
+      data: { status: "queued", error },
     });
-    return;
+    return { status: "queued", error };
   }
 
   if (!shouldSendOutbound()) {
+    const error =
+      "Held on local — not sent to production SMTP. Set ALLOW_LOCAL_OUTBOUND=1 to send from this machine.";
+    logFailure("email.deliver", error, {
+      emailId: id,
+      kind: message.kind,
+      to: message.to,
+      orderId: message.orderId || "",
+    });
     await prisma.emailMessage.update({
       where: { id },
-      data: {
-        status: "queued",
-        error:
-          "Held on local — not sent to production SMTP. Set ALLOW_LOCAL_OUTBOUND=1 to send from this machine.",
-      },
+      data: { status: "queued", error },
     });
-    return;
+    return { status: "queued", error };
   }
 
   try {
@@ -122,6 +153,9 @@ export async function deliverEmail(id: string): Promise<void> {
         user: smtp.user,
         pass: smtp.pass,
       },
+      connectionTimeout: 12_000,
+      greetingTimeout: 12_000,
+      socketTimeout: 20_000,
     });
     const headers: Record<string, string> = {};
     if (message.listUnsubscribe) {
@@ -143,11 +177,22 @@ export async function deliverEmail(id: string): Promise<void> {
       where: { id },
       data: { status: "sent", error: "", sentAt: new Date() },
     });
+    return { status: "sent", error: "" };
   } catch (error) {
-    const text = error instanceof Error ? error.message : "Send failed";
+    const text = logError("email.deliver", error, {
+      emailId: id,
+      kind: message.kind,
+      to: message.to,
+      from: smtp.from,
+      host: smtp.host,
+      port: smtp.port,
+      orderId: message.orderId || "",
+      subject: message.subject,
+    });
     await prisma.emailMessage.update({
       where: { id },
-      data: { status: "failed", error: text },
+      data: { status: "failed", error: text.slice(0, 1000) },
     });
+    return { status: "failed", error: text.slice(0, 1000) };
   }
 }
