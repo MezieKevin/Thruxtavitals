@@ -3,6 +3,9 @@ import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/contact";
 import { BRAND_LOGO_SRC, BRAND_NAME } from "@/lib/brand";
 import type { CatalogProduct } from "@/lib/catalog";
 
+export const SEO_DEFAULT_TITLE =
+  "Thruxta Vitals – Trusted Health & Wellness Supplements in Nigeria for Energy, Vitality and Sexual Wellness.";
+
 export const SEO_DEFAULT_DESCRIPTION =
   "Thruxta Vitals is a Nigerian wellness brand offering trusted, health supplements to support natural energy, sexual wellness, libido, reproductive health and overall vitality. We are committed to helping Nigerians live healthier, more energetic and fulfilling lives through quality wellness products.";
 

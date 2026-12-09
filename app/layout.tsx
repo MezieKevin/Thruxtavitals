@@ -8,6 +8,7 @@ import { isCmsPreview } from "@/lib/cms";
 import { toWaNumber } from "@/lib/orders";
 import {
   SEO_DEFAULT_DESCRIPTION,
+  SEO_DEFAULT_TITLE,
   SEO_KEYWORDS,
   absoluteAssetUrl,
   absoluteUrl,
@@ -31,7 +32,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: `${BRAND_NAME} | CoQ10 & Men's Vitality Supplements Nigeria`,
+    default: SEO_DEFAULT_TITLE,
     template: `%s | ${BRAND_NAME}`,
   },
   description: SEO_DEFAULT_DESCRIPTION,
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: absoluteUrl("/"),
     siteName: BRAND_NAME,
-    title: `${BRAND_NAME} | CoQ10 & Men's Vitality Supplements Nigeria`,
+    title: SEO_DEFAULT_TITLE,
     description: SEO_DEFAULT_DESCRIPTION,
     images: [
       {
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${BRAND_NAME} | CoQ10 & Men's Vitality`,
+    title: SEO_DEFAULT_TITLE,
     description: SEO_DEFAULT_DESCRIPTION,
     images: [absoluteAssetUrl(BRAND_LOGO_SRC)],
   },

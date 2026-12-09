@@ -15,6 +15,7 @@ import { getCatalogProducts, getHomepageProducts, getReviews } from "@/lib/catal
 import { isCmsPreview } from "@/lib/cms";
 import {
   SEO_DEFAULT_DESCRIPTION,
+  SEO_DEFAULT_TITLE,
   absoluteUrl,
   breadcrumbJsonLd,
   itemListJsonLd,
@@ -24,12 +25,12 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Thruxta Vitals | CoQ10 & Men's Vitality Supplements Nigeria",
+    absolute: SEO_DEFAULT_TITLE,
   },
   description: SEO_DEFAULT_DESCRIPTION,
   alternates: { canonical: absoluteUrl("/") },
   openGraph: {
-    title: "Thruxta Vitals | CoQ10 & Men's Vitality Supplements Nigeria",
+    title: SEO_DEFAULT_TITLE,
     description: SEO_DEFAULT_DESCRIPTION,
     url: absoluteUrl("/"),
   },
