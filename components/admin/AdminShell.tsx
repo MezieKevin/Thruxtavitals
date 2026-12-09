@@ -17,6 +17,8 @@ const LINKS = [
   { href: "/admin/account", label: "Account", hint: "Login, 2FA, integrations" },
 ];
 
+const SIDEBAR_STORAGE_KEY = "thruxta_admin_sidebar";
+
 function isActive(pathname: string, href: string) {
   if (href === "/admin") {
     return pathname === "/admin" || pathname.startsWith("/admin/orders");
@@ -24,12 +26,61 @@ function isActive(pathname: string, href: string) {
   return pathname.startsWith(href);
 }
 
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden
+    >
+      {open ? (
+        <>
+          <path d="M6 6l12 12" />
+          <path d="M18 6L6 18" />
+        </>
+      ) : (
+        <>
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [pendingLogout, setPendingLogout] = useState(false);
   const lastTouch = useRef(0);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (stored === "0") setSidebarOpen(false);
+      else if (stored === "1") setSidebarOpen(true);
+      else if (window.matchMedia("(max-width: 1023px)").matches) setSidebarOpen(false);
+    } catch {
+      if (window.matchMedia("(max-width: 1023px)").matches) setSidebarOpen(false);
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarOpen ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, [sidebarOpen, hydrated]);
 
   useEffect(() => {
     let debounce: ReturnType<typeof setTimeout> | null = null;
@@ -118,6 +169,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
   }
 
+  function closeSidebarOnNavigate() {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
+      setSidebarOpen(false);
+    }
+  }
+
   const nav = (
     <nav className="flex flex-1 flex-col gap-1 px-3">
       {LINKS.map((link) => {
@@ -126,7 +183,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Link
             key={link.href}
             href={link.href}
-            onClick={() => setOpen(false)}
+            onClick={closeSidebarOnNavigate}
             className={`rounded-lg px-3 py-2.5 soft-press ${
               active ? "bg-[#c9fa49] text-black" : "text-zinc-300 hover:bg-white/5 hover:text-white"
             }`}
@@ -148,23 +205,33 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-zinc-100 text-zinc-950">
-      {open ? (
+      {sidebarOpen ? (
         <button
           type="button"
           aria-label="Close menu"
           className="fixed inset-0 z-30 bg-black/40 soft-fade-in lg:hidden"
-          onClick={() => setOpen(false)}
+          onClick={() => setSidebarOpen(false)}
         />
       ) : null}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 flex-col bg-zinc-950 text-white lg:flex ${
-          open ? "flex" : "hidden"
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-zinc-950 text-white transition-transform duration-200 ease-out ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="px-5 py-6">
-          <BrandMark variant="logo" logoClassName="h-9 w-auto" />
-          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4">
+          <BrandMark variant="logo" logoClassName="h-8 w-auto" />
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="inline-flex items-center justify-center rounded-md border border-white/20 p-2 text-white soft-press hover:bg-white/10"
+            aria-label="Close sidebar"
+          >
+            <MenuIcon open />
+          </button>
+        </div>
+        <div className="px-5 py-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-zinc-300">
             <VitalityIcon className="h-4 w-4 text-[#c9fa49]" />
             Admin desk
           </p>
@@ -181,15 +248,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="lg:pl-64">
+      <div
+        className={`transition-[padding] duration-200 ease-out ${
+          sidebarOpen ? "lg:pl-64" : "lg:pl-0"
+        }`}
+      >
         <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6">
-          <button
-            type="button"
-            className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-sm font-semibold soft-press lg:hidden"
-            onClick={() => setOpen(true)}
-          >
-            Menu
-          </button>
+          {!sidebarOpen ? (
+            <button
+              type="button"
+              className="inline-flex items-center justify-center rounded-md border border-zinc-300 p-2 text-zinc-800 soft-press hover:bg-zinc-50"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open sidebar"
+              aria-expanded={false}
+            >
+              <MenuIcon open={false} />
+            </button>
+          ) : null}
           <BrandMark
             variant="lockup"
             iconClassName="h-5 w-5 text-[#c9fa49]"

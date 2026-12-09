@@ -144,55 +144,80 @@ export async function deliverEmail(id: string): Promise<DeliverEmailResult> {
     return { status: "queued", error };
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtp.host,
-      port: smtp.port,
-      secure: smtp.port === 465,
-      auth: {
-        user: smtp.user,
-        pass: smtp.pass,
-      },
-      connectionTimeout: 12_000,
-      greetingTimeout: 12_000,
-      socketTimeout: 20_000,
-    });
-    const headers: Record<string, string> = {};
-    if (message.listUnsubscribe) {
-      headers["List-Unsubscribe"] = `<${message.listUnsubscribe}>`;
-    }
-    const subject =
-      isLocalRuntime() && !message.subject.startsWith("[LOCAL]")
-        ? `[LOCAL] ${message.subject}`
-        : message.subject;
-    await transporter.sendMail({
-      from: smtp.from,
-      to: message.to,
-      subject,
-      text: message.body,
-      html: message.html || undefined,
-      headers,
-    });
-    await prisma.emailMessage.update({
-      where: { id },
-      data: { status: "sent", error: "", sentAt: new Date() },
-    });
-    return { status: "sent", error: "" };
-  } catch (error) {
-    const text = logError("email.deliver", error, {
-      emailId: id,
-      kind: message.kind,
-      to: message.to,
-      from: smtp.from,
-      host: smtp.host,
-      port: smtp.port,
-      orderId: message.orderId || "",
-      subject: message.subject,
-    });
-    await prisma.emailMessage.update({
-      where: { id },
-      data: { status: "failed", error: text.slice(0, 1000) },
-    });
-    return { status: "failed", error: text.slice(0, 1000) };
+  const headers: Record<string, string> = {};
+  if (message.listUnsubscribe) {
+    headers["List-Unsubscribe"] = `<${message.listUnsubscribe}>`;
   }
+  const subject =
+    isLocalRuntime() && !message.subject.startsWith("[LOCAL]")
+      ? `[LOCAL] ${message.subject}`
+      : message.subject;
+
+  // Prefer configured port, then the other common Zoho/SMTP port.
+  // Force IPv4 — cloud hosts often ETIMEDOUT on Zoho over IPv6 while local Mac works.
+  const ports = [smtp.port, smtp.port === 465 ? 587 : 465].filter(
+    (port, index, all) => Number.isFinite(port) && port > 0 && all.indexOf(port) === index,
+  );
+
+  let lastError: unknown = null;
+  for (const port of ports) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtp.host,
+        port,
+        secure: port === 465,
+        auth: {
+          user: smtp.user,
+          pass: smtp.pass,
+        },
+        // Nodemailer/Node: prefer IPv4 for outbound SMTP from Railway/etc.
+        family: 4,
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 25_000,
+        tls: {
+          minVersion: "TLSv1.2",
+          servername: smtp.host,
+        },
+      });
+      await transporter.sendMail({
+        from: smtp.from,
+        to: message.to,
+        subject,
+        text: message.body,
+        html: message.html || undefined,
+        headers,
+      });
+      await prisma.emailMessage.update({
+        where: { id },
+        data: { status: "sent", error: "", sentAt: new Date() },
+      });
+      return { status: "sent", error: "" };
+    } catch (error) {
+      lastError = error;
+      logError("email.deliver.attempt", error, {
+        emailId: id,
+        host: smtp.host,
+        port,
+        to: message.to,
+      });
+    }
+  }
+
+  const text = logError("email.deliver", lastError, {
+    emailId: id,
+    kind: message.kind,
+    to: message.to,
+    from: smtp.from,
+    host: smtp.host,
+    port: smtp.port,
+    orderId: message.orderId || "",
+    subject: message.subject,
+    note: "Local .env SMTP can work while Railway times out — check Integrations on www and network/IPv6.",
+  });
+  await prisma.emailMessage.update({
+    where: { id },
+    data: { status: "failed", error: text.slice(0, 1000) },
+  });
+  return { status: "failed", error: text.slice(0, 1000) };
 }

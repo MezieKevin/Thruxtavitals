@@ -37,6 +37,7 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
   const copyRef = useRef(copy);
   const savedRef = useRef(saved);
   const editingRef = useRef(editing);
+  const focusKeyRef = useRef<SiteCopyKey | null>(null);
   copyRef.current = copy;
   savedRef.current = saved;
   editingRef.current = editing;
@@ -67,21 +68,33 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
     return patch;
   }
 
-  function refreshPreview() {
+  function refreshPreview(focusKey?: SiteCopyKey | null) {
     const frame = iframeRef.current;
     if (!frame) return;
+    focusKeyRef.current = focusKey || null;
     let next = "/";
     try {
       const current = frame.contentWindow?.location?.href || frame.src || "/";
       const url = new URL(current, window.location.origin);
       if (url.origin === window.location.origin && !url.pathname.startsWith("/admin")) {
         url.searchParams.set("_preview", String(Date.now()));
+        if (focusKey) url.searchParams.set("_focus", focusKey);
+        else url.searchParams.delete("_focus");
         next = `${url.pathname}${url.search}${url.hash}`;
       }
     } catch {
-      next = `/?_preview=${Date.now()}`;
+      next = focusKey
+        ? `/?_preview=${Date.now()}&_focus=${encodeURIComponent(focusKey)}`
+        : `/?_preview=${Date.now()}`;
     }
     frame.src = next;
+  }
+
+  function sendPreviewFocus(key: SiteCopyKey) {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "cms-focus", key },
+      window.location.origin,
+    );
   }
 
   async function save(patch: Partial<SiteCopy>, reloadFrame = true) {
@@ -105,7 +118,11 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
     copyRef.current = nextCopy;
     savedRef.current = nextSaved;
     setMessage("Saved");
-    if (reloadFrame) refreshPreview();
+    // Field editor: close the panel and return to that spot in the preview.
+    const keys = Object.keys(patch) as SiteCopyKey[];
+    const savedField = keys.length === 1 && keys[0] === active ? keys[0] : null;
+    if (savedField) setActive(null);
+    if (reloadFrame) refreshPreview(savedField);
     return true;
   }
 
@@ -264,74 +281,73 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
         </div>
       </form>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            {editing ? (
-              <>
-                <span className="rounded-full bg-[#c9fa49]/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-800">
-                  Editor mode
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewEditing(false)}
-                  className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 soft-press"
-                >
-                  Leave editor
-                </button>
-                <p className="text-sm text-zinc-500">
-                  Click outlined text or images to edit. Site links are paused.
-                </p>
-              </>
-            ) : (
-              <>
-                <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-600">
-                  Visitor mode
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewEditing(true)}
-                  className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-semibold text-white soft-press"
-                >
-                  Edit site
-                </button>
-                <p className="text-sm text-zinc-500">
-                  Interact with the site as a visitor. You stay logged into admin until you press Edit
-                  site.
-                </p>
-              </>
-            )}
-          </div>
-          <iframe
-            ref={iframeRef}
-            title="Live site"
-            src="/"
-            onLoad={() => {
-              if (!editingRef.current) return;
-              iframeRef.current?.contentWindow?.postMessage(
-                { type: "cms-mode", editing: true },
-                window.location.origin,
-              );
-            }}
-            className="h-[75vh] w-full rounded-xl border border-zinc-200 bg-white shadow-sm"
-          />
+      <div className="mt-6">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          {editing ? (
+            <>
+              <span className="rounded-full bg-[#c9fa49]/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-800">
+                Editor mode
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewEditing(false)}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 soft-press"
+              >
+                Leave editor
+              </button>
+              <p className="min-w-0 flex-1 text-sm text-zinc-500 sm:flex-none">
+                {active
+                  ? "Edit below, then Save. Site links are paused."
+                  : "Click outlined text or images in the preview. Site links are paused."}
+              </p>
+              {!active && message ? (
+                <p className="text-sm font-semibold text-emerald-700">{message}</p>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-600">
+                Visitor mode
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewEditing(true)}
+                className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-semibold text-white soft-press"
+              >
+                Edit site
+              </button>
+              <p className="min-w-0 flex-1 text-sm text-zinc-500 sm:flex-none">
+                Browse as a visitor. Press Edit site to change copy or images.
+              </p>
+            </>
+          )}
         </div>
-        <aside className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-          {!editing ? (
-            <p className="text-sm text-zinc-500">
-              Visitor mode: click around like a shopper. Press{" "}
-              <span className="font-semibold text-zinc-800">Edit site</span> only when you want to change
-              copy or images. The same applies on the live site while you are logged into admin.
-            </p>
-          ) : active ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save({ [active]: copy[active] });
-              }}
-            >
-              <h2 className="font-semibold">{COPY_LABELS[active]}</h2>
-              {isImageCopy(active) ? (
+
+        {editing && active ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save({ [active]: copy[active] });
+            }}
+            className="mb-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h2 className="text-base font-semibold text-zinc-900">{COPY_LABELS[active]}</h2>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setCopy((current) => ({ ...current, [active]: saved[active] }));
+                  setActive(null);
+                  setMessage("");
+                }}
+                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold text-zinc-700 soft-press disabled:opacity-60 sm:hidden"
+              >
+                Cancel
+              </button>
+            </div>
+            {isImageCopy(active) ? (
+              <div className="mt-2">
                 <ImagePickerField
                   label={COPY_LABELS[active]}
                   value={copy[active]}
@@ -342,65 +358,81 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
                   hint="Click the preview to upload a new image from your computer."
                   previewAlt={COPY_LABELS[active]}
                 />
-              ) : isMultilineCopy(active) ? (
-                <textarea
-                  value={copy[active]}
-                  maxLength={copyFieldMax(active)}
-                  rows={8}
-                  onChange={(event) =>
-                    setCopy({
-                      ...copy,
-                      [active]: clampText(event.target.value, copyFieldMax(active)),
-                    })
-                  }
-                  className={fieldClass}
-                />
-              ) : (
-                <input
-                  value={copy[active]}
-                  maxLength={copyFieldMax(active)}
-                  onChange={(event) =>
-                    setCopy({
-                      ...copy,
-                      [active]: clampText(event.target.value, copyFieldMax(active)),
-                    })
-                  }
-                  className={fieldClass}
-                />
-              )}
-              {!isImageCopy(active) ? (
-                <FieldCharCount value={copy[active]} max={copyFieldMax(active)} />
-              ) : null}
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    if (!active) return;
-                    setCopy((current) => ({ ...current, [active]: saved[active] }));
-                    setActive(null);
-                    setMessage("");
-                  }}
-                  className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 soft-press disabled:opacity-60"
-                >
-                  Cancel
-                </button>
-                {message ? <p className="text-sm text-zinc-600">{message}</p> : null}
               </div>
-            </form>
-          ) : (
-            <p className="text-sm text-zinc-500">
-              Click outlined text or images in the preview. Site-wide details are in the settings above.
-            </p>
-          )}
-        </aside>
+            ) : isMultilineCopy(active) ? (
+              <textarea
+                value={copy[active]}
+                maxLength={copyFieldMax(active)}
+                rows={5}
+                onChange={(event) =>
+                  setCopy({
+                    ...copy,
+                    [active]: clampText(event.target.value, copyFieldMax(active)),
+                  })
+                }
+                className={fieldClass}
+              />
+            ) : (
+              <input
+                value={copy[active]}
+                maxLength={copyFieldMax(active)}
+                onChange={(event) =>
+                  setCopy({
+                    ...copy,
+                    [active]: clampText(event.target.value, copyFieldMax(active)),
+                  })
+                }
+                className={fieldClass}
+              />
+            )}
+            {!isImageCopy(active) ? (
+              <FieldCharCount value={copy[active]} max={copyFieldMax(active)} />
+            ) : null}
+            <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-3">
+              <button
+                type="submit"
+                disabled={pending}
+                className="rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white soft-press disabled:opacity-60"
+              >
+                {pending ? "Saving…" : "Save"}
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setCopy((current) => ({ ...current, [active]: saved[active] }));
+                  setActive(null);
+                  setMessage("");
+                }}
+                className="hidden rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 soft-press disabled:opacity-60 sm:inline-flex"
+              >
+                Cancel
+              </button>
+              {message ? <p className="text-sm text-zinc-600">{message}</p> : null}
+            </div>
+          </form>
+        ) : null}
+
+        <iframe
+          ref={iframeRef}
+          title="Live site"
+          src="/"
+          onLoad={() => {
+            if (!editingRef.current) return;
+            iframeRef.current?.contentWindow?.postMessage(
+              { type: "cms-mode", editing: true },
+              window.location.origin,
+            );
+            const focusKey = focusKeyRef.current;
+            if (focusKey) {
+              focusKeyRef.current = null;
+              iframeRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              // Wait a beat for paint after cms-mode outlines apply.
+              window.setTimeout(() => sendPreviewFocus(focusKey), 80);
+            }
+          }}
+          className="h-[min(75vh,70dvh)] w-full rounded-xl border border-zinc-200 bg-white shadow-sm sm:h-[75vh]"
+        />
       </div>
     </div>
   );

@@ -14,6 +14,18 @@ function hintMessage(href: string) {
 }
 
 const MODE_STORAGE_KEY = "thruxta_cms_editing";
+const FOCUS_STORAGE_KEY = "thruxta_cms_focus";
+
+function focusCmsField(key: string) {
+  const selector = `[data-cms="${CSS.escape(key)}"]`;
+  const field =
+    document.querySelector<HTMLElement>(selector) ||
+    document.getElementById(key);
+  if (!field) return;
+  field.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  field.classList.add("cms-focus-flash");
+  window.setTimeout(() => field.classList.remove("cms-focus-flash"), 1600);
+}
 
 function pageChangeUrl(anchor: HTMLAnchorElement): string | null {
   if (anchor.target === "_blank") return null;
@@ -101,13 +113,39 @@ export function CmsBridge() {
   useEffect(() => {
     function onParentMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
-      const data = event.data as { type?: string; editing?: boolean };
+      const data = event.data as { type?: string; editing?: boolean; key?: string };
+      if (data?.type === "cms-focus" && data.key) {
+        if (!editingRef.current) enterEditing();
+        window.requestAnimationFrame(() => focusCmsField(data.key!));
+        return;
+      }
       if (data?.type !== "cms-mode" || typeof data.editing !== "boolean") return;
       if (data.editing) enterEditing();
       else leaveEditing();
     }
     window.addEventListener("message", onParentMessage);
     return () => window.removeEventListener("message", onParentMessage);
+  }, []);
+
+  useEffect(() => {
+    // After a live-site save reload, return to the exact field that was edited.
+    let key = "";
+    try {
+      key = sessionStorage.getItem(FOCUS_STORAGE_KEY) || "";
+      if (key) sessionStorage.removeItem(FOCUS_STORAGE_KEY);
+    } catch {
+      key = "";
+    }
+    if (!key) {
+      try {
+        key = new URL(window.location.href).searchParams.get("_focus") || "";
+      } catch {
+        key = "";
+      }
+    }
+    if (!key) return;
+    if (!editingRef.current) enterEditing();
+    window.setTimeout(() => focusCmsField(key), 120);
   }, []);
 
   useEffect(() => {
@@ -230,7 +268,22 @@ export function CmsBridge() {
     }
     setSavedValue(value.trim());
     setMessage("Saved");
-    if (reload) window.location.reload();
+    const savedKey = active;
+    window.setTimeout(() => {
+      setActive(null);
+      if (reload) {
+        if (savedKey) {
+          try {
+            sessionStorage.setItem(FOCUS_STORAGE_KEY, savedKey);
+          } catch {
+            /* ignore */
+          }
+        }
+        window.location.reload();
+      } else if (savedKey) {
+        focusCmsField(savedKey);
+      }
+    }, 450);
     return true;
   }
 
@@ -246,6 +299,12 @@ export function CmsBridge() {
           outline: 1px dashed #65a30d;
           outline-offset: 3px;
           cursor: pointer;
+        }
+        .cms-focus-flash {
+          outline: 2px solid #c9fa49 !important;
+          outline-offset: 4px !important;
+          box-shadow: 0 0 0 6px rgba(201, 250, 73, 0.35);
+          transition: box-shadow 0.2s ease, outline-color 0.2s ease;
         }
       `}</style>
 
@@ -296,9 +355,23 @@ export function CmsBridge() {
             event.preventDefault();
             void saveValue();
           }}
-          className="fixed bottom-20 right-4 z-[70] w-80 rounded-xl border-2 border-black bg-white p-4 text-black shadow-xl"
+          className="fixed inset-x-3 bottom-[4.75rem] z-[70] max-h-[min(55dvh,28rem)] overflow-y-auto rounded-2xl border-2 border-black bg-white p-4 text-black shadow-xl sm:inset-x-auto sm:bottom-20 sm:right-4 sm:w-[min(22rem,calc(100vw-2rem))]"
         >
-          <h2 className="text-sm font-semibold">{COPY_LABELS[active] ?? "Edit"}</h2>
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="text-sm font-semibold">{COPY_LABELS[active] ?? "Edit"}</h2>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setValue(savedValue);
+                setActive(null);
+                setMessage("");
+              }}
+              className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-semibold soft-press disabled:opacity-60 sm:hidden"
+            >
+              Cancel
+            </button>
+          </div>
           {isImageCopy(active) ? (
             <div className="mt-2">
               <ImagePickerField
@@ -313,7 +386,7 @@ export function CmsBridge() {
             <textarea
               value={value}
               maxLength={copyFieldMax(active)}
-              rows={5}
+              rows={4}
               onChange={(event) => setValue(clampText(event.target.value, copyFieldMax(active)))}
               className="mt-2 w-full rounded-lg border border-black/20 px-3 py-2 text-sm outline-none ring-[#c9fa49] focus:ring-2"
             />
@@ -326,13 +399,13 @@ export function CmsBridge() {
             />
           )}
           {!isImageCopy(active) ? <FieldCharCount value={value} max={copyFieldMax(active)} /> : null}
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={pending}
               className="rounded-full bg-[#c9fa49] px-4 py-2 text-sm font-semibold text-black disabled:opacity-60"
             >
-              Save
+              {pending ? "Saving…" : "Save"}
             </button>
             <button
               type="button"
@@ -342,7 +415,7 @@ export function CmsBridge() {
                 setActive(null);
                 setMessage("");
               }}
-              className="text-sm font-semibold text-black/70 underline underline-offset-2 disabled:opacity-60"
+              className="hidden text-sm font-semibold text-black/70 underline underline-offset-2 disabled:opacity-60 sm:inline"
             >
               Cancel
             </button>
