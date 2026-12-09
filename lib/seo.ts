@@ -4,7 +4,7 @@ import { BRAND_LOGO_SRC, BRAND_NAME } from "@/lib/brand";
 import type { CatalogProduct } from "@/lib/catalog";
 
 export const SEO_DEFAULT_DESCRIPTION =
-  "Buy CoQ10 200mg and Testosterone Booster Plus from Thruxta Vitals in Nigeria. Support energy, heart health, drive and fertility. Pay on delivery, WhatsApp support 24/7.";
+  "Thruxta Vitals is a Nigerian wellness brand offering trusted, health supplements to support natural energy, sexual wellness, libido, reproductive health and overall vitality. We are committed to helping Nigerians live healthier, more energetic and fulfilling lives through quality wellness products.";
 
 export const SEO_KEYWORDS = [
   "Thruxta Vitals",

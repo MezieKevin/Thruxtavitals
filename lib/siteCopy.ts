@@ -5,7 +5,8 @@ export const SITE_COPY_DEFAULTS = {
   email: "",
   address: "No 14 Oyeyinka Williams Street, Ejigbo, Lagos",
   hours: "Call or text: 9am–6pm · WhatsApp: 24/7",
-  footerBlurb: "CoQ10 & men's vitality. Order online, pay on delivery, chat us on WhatsApp.",
+  footerBlurb:
+    "Thruxta Vitals is a Nigerian wellness brand offering trusted, health supplements to support natural energy, sexual wellness, libido, reproductive health and overall vitality. We are committed to helping Nigerians live healthier, more energetic and fulfilling lives through quality wellness products.",
   heroEyebrow: "Energy · drive · fertility",
   heroHeadline: "Reclaim Your Energy, Drive & Fertility.",
   heroBody:

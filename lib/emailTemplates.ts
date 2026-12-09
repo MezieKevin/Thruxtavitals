@@ -1,4 +1,8 @@
-import { BRAND_LIME as BRAND_LIME_TOKEN, BRAND_LOGO_SRC } from "@/lib/brand";
+import {
+  BRAND_EMAIL_LOGO_SRC,
+  BRAND_LIME as BRAND_LIME_TOKEN,
+  BRAND_NAME,
+} from "@/lib/brand";
 import { formatNgn } from "@/lib/orderPricing";
 import { statusLabel } from "@/lib/orders";
 import { siteUrl } from "@/lib/siteUrl";
@@ -15,11 +19,11 @@ export type EmailContent = {
 export const BRAND_LIME = BRAND_LIME_TOKEN;
 
 const COMPANY_BLURB =
-  "Thruxta Vitals — CoQ10 and vitality supplements. Order online, pay on delivery across Nigeria.";
+  "Thruxta Vitals is a Nigerian wellness brand offering trusted, health supplements to support natural energy, sexual wellness, libido, reproductive health and overall vitality. We are committed to helping Nigerians live healthier, more energetic and fulfilling lives through quality wellness products.";
 
-/** Absolute logo URL for email clients. */
+/** Absolute logo URL for email clients (compact asset — full site logo is too large for Gmail proxy). */
 function brandLogoUrl(): string {
-  return `${siteUrl()}${BRAND_LOGO_SRC}`;
+  return `${siteUrl()}${BRAND_EMAIL_LOGO_SRC}`;
 }
 
 function orderStatusFooter(status: string): string {
@@ -86,41 +90,55 @@ function brandShell(input: {
        </div>`
     : "";
 
+  // bgcolor + color-scheme keep Gmail/iOS dark mode from flipping lime→dark and black→white.
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light only" />
   <title>${escapeHtml(input.title)}</title>
+  <style>
+    :root { color-scheme: light only; }
+    @media (prefers-color-scheme: dark) {
+      .email-header { background-color: ${BRAND_LIME} !important; }
+      .email-title { color: #111111 !important; }
+      .email-body { background-color: #ffffff !important; color: #111111 !important; }
+      .email-footer { background-color: #fafafa !important; color: #666666 !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(input.preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f4f5" style="background:#f4f4f5;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:2px solid #111111;border-radius:16px;overflow:hidden;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:560px;background:#ffffff;border:2px solid #111111;border-radius:16px;overflow:hidden;">
           <tr>
-            <td style="background:${BRAND_LIME};padding:18px 24px;">
-              <a href="${escapeHtml(siteUrl())}" style="text-decoration:none;">
+            <td class="email-header" bgcolor="${BRAND_LIME}" style="background:${BRAND_LIME};background-color:${BRAND_LIME};padding:18px 24px;">
+              <a href="${escapeHtml(siteUrl())}" style="text-decoration:none;color:#111111;">
                 <img
                   src="${escapeHtml(brandLogoUrl())}"
-                  alt="Thruxta Vitals"
+                  alt="${escapeHtml(BRAND_NAME)}"
                   width="160"
+                  height="55"
                   style="display:block;width:160px;max-width:70%;height:auto;border:0;outline:none;"
                 />
+                <div style="font-size:13px;line-height:1.3;color:#111111;font-weight:700;margin-top:8px;">${escapeHtml(BRAND_NAME)}</div>
               </a>
-              <div style="margin-top:12px;font-size:22px;line-height:1.25;color:#111111;font-weight:700;">${escapeHtml(input.title)}</div>
+              <div class="email-title" style="margin-top:12px;font-size:22px;line-height:1.25;color:#111111;font-weight:700;">${escapeHtml(input.title)}</div>
             </td>
           </tr>
           <tr>
-            <td style="padding:24px;color:#111111;font-size:15px;line-height:1.55;font-family:Arial,Helvetica,sans-serif;">
+            <td class="email-body" bgcolor="#ffffff" style="padding:24px;background:#ffffff;color:#111111;font-size:15px;line-height:1.55;font-family:Arial,Helvetica,sans-serif;">
               ${input.bodyHtml}
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 24px 22px;border-top:1px solid #ececec;background:#fafafa;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#666666;line-height:1.5;">
+            <td class="email-footer" bgcolor="#fafafa" style="padding:16px 24px 22px;border-top:1px solid #ececec;background:#fafafa;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#666666;line-height:1.5;">
               ${escapeHtml(input.footerNote || "Pay on delivery · Cash or bank transfer")}
-              <div style="margin-top:8px;">© ${year} Thruxta Vitals</div>
+              <div style="margin-top:8px;">© ${year} ${escapeHtml(BRAND_NAME)}</div>
               ${unsubscribe}
             </td>
           </tr>

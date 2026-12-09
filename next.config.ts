@@ -52,6 +52,15 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Allow Gmail/Outlook image proxies to fetch brand assets used in emails.
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cache-Control", value: "public, max-age=86400, immutable" },
+        ],
+      },
       { source: "/admin", headers: adminNoIndex },
       { source: "/admin/:path*", headers: adminNoIndex },
       {

@@ -44,7 +44,7 @@ export async function SiteFooter() {
             <p className="text-lg font-semibold">
               <BrandLockup variant="footer" accentClassName="text-accent-outlined" />
             </p>
-            <CmsText id="footerBlurb" as="p" group="settings" className="mt-3 max-w-md text-sm text-white/65" />
+            <CmsText id="footerBlurb" as="p" group="settings" className="mt-3 max-w-xl text-sm leading-relaxed text-white/65" />
             <nav
               aria-label="Footer site links"
               className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-white/80"

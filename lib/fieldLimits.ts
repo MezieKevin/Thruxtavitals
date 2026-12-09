@@ -35,7 +35,7 @@ const COPY_OVERRIDES: Partial<Record<SiteCopyKey, number>> = {
   email: 120,
   address: 180,
   hours: 100,
-  footerBlurb: 180,
+  footerBlurb: 400,
   floatingBar: 140,
   promoLink: 40,
   promoOffer: 80,
