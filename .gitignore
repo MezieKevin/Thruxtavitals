@@ -1,2 +1,33 @@
+# dependencies
 node_modules/
+
+# next.js
+.next/
 out/
+
+# env / secrets
+.env
+.env*.local
+
+# databases (local sqlite — may contain orders, admin hashes, PII)
+*.db
+*.db-journal
+prisma/dev.db
+prisma/dev.db-journal
+dev.db
+dev.db-journal
+
+# local uploads (keep folder via .gitkeep)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# typescript / tooling
+*.tsbuildinfo
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+.railway/

@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
+import { CaptchaField } from "@/components/CaptchaField";
 import { useRegisterModalOpen } from "@/components/ModalOverlayContext";
-import {
-  buildSubmittedReviewWhatsAppMessage,
-  reviewWhatsAppUrl,
-} from "@/lib/reviewInvite";
+import { SiteSelect } from "@/components/SiteSelect";
+import { apiSend } from "@/lib/apiClient";
+
+type ProductOption = { slug: string; name: string };
 
 type AddReviewEntryProps = {
-  /** When set (e.g. on a product page), included in the WhatsApp message. */
   reviewProductName?: string;
+  productSlug?: string;
+  products?: ProductOption[];
 };
 
 function StarRatingInput({
@@ -56,11 +58,13 @@ function StarRatingInput({
 function AddReviewModal({
   open,
   onClose,
-  productLabel,
+  productSlug,
+  products,
 }: {
   open: boolean;
   onClose: () => void;
-  productLabel?: string;
+  productSlug?: string;
+  products: ProductOption[];
 }) {
   useRegisterModalOpen(open);
 
@@ -69,10 +73,17 @@ function AddReviewModal({
   const [name, setName] = useState("");
   const [review, setReview] = useState("");
   const [rating, setRating] = useState(0);
+  const [selectedSlug, setSelectedSlug] = useState(productSlug || products[0]?.slug || "");
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [errors, setErrors] = useState<{
     name?: string;
     review?: string;
     rating?: string;
+    product?: string;
+    form?: string;
   }>({});
 
   useEffect(() => {
@@ -80,8 +91,13 @@ function AddReviewModal({
     setName("");
     setReview("");
     setRating(0);
+    setSelectedSlug(productSlug || products[0]?.slug || "");
+    setPending(false);
+    setDone(false);
+    setCaptchaToken("");
+    setCaptchaReset((n) => n + 1);
     setErrors({});
-  }, [open]);
+  }, [open, productSlug, products]);
 
   useEffect(() => {
     if (!open) return;
@@ -103,26 +119,46 @@ function AddReviewModal({
     if (rating < 1 || rating > 5) next.rating = "Tap a star rating from 1 to 5.";
     const body = review.trim();
     if (body.length < 8) next.review = "Please write a few words (at least 8 characters).";
+    if (!selectedSlug) next.product = "Choose a product.";
     setErrors(next);
     return Object.keys(next).length === 0;
-  }, [name, rating, review]);
+  }, [name, rating, review, selectedSlug]);
 
-  const submit = useCallback(() => {
-    if (!validate()) return;
-    const message = buildSubmittedReviewWhatsAppMessage({
-      name: name.trim(),
-      rating,
-      review: review.trim(),
-      productLabel,
-    });
-    window.open(reviewWhatsAppUrl(message), "_blank", "noopener,noreferrer");
-    onClose();
-  }, [validate, name, rating, review, productLabel, onClose]);
+  const submit = useCallback(async () => {
+    if (!validate() || pending) return;
+    if (!captchaToken) {
+      setErrors({ form: "Complete the security check" });
+      return;
+    }
+    setPending(true);
+    setErrors({});
+    try {
+      await apiSend("/api/reviews", {
+        method: "POST",
+        body: {
+          author: name.trim(),
+          body: review.trim(),
+          rating,
+          productSlug: selectedSlug,
+          captchaToken,
+        },
+        dedupeKey: "review:submit",
+      });
+      setDone(true);
+    } catch (err) {
+      setCaptchaToken("");
+      setCaptchaReset((n) => n + 1);
+      setErrors({ form: err instanceof Error ? err.message : "Could not send your review" });
+    } finally {
+      setPending(false);
+    }
+  }, [validate, pending, captchaToken, name, review, rating, selectedSlug]);
 
   if (!open) return null;
 
   const inputClass =
     "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-[#c9fa49] focus:ring-2";
+  const lockedProduct = Boolean(productSlug);
 
   return (
     <div
@@ -131,7 +167,7 @@ function AddReviewModal({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/60"
+        className="absolute inset-0 bg-black/60 soft-fade-in"
         aria-label="Close review form"
         onClick={onClose}
       />
@@ -139,7 +175,7 @@ function AddReviewModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-xl"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-xl soft-pop-in"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-black/10 bg-zinc-50 px-4 py-4 sm:px-6">
           <div className="min-w-0 pr-2">
@@ -147,88 +183,138 @@ function AddReviewModal({
               Leave a review
             </h2>
             <p className="mt-1 text-xs text-black/60 sm:text-sm">
-              Tap send — we open WhatsApp with your review ready to go.
+              {done
+                ? "Thanks — our team will review it before it goes live."
+                : "Submit your review. Thruxta reviews it in admin before publishing."}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-full border border-black/15 px-3 py-1.5 text-sm font-medium text-black hover:bg-black/5"
+            className="shrink-0 rounded-full border border-black/15 px-3 py-1.5 text-sm font-medium text-black soft-press hover:bg-black/5"
           >
             Close
           </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
-          <div className="space-y-4">
-            <label className="block text-sm font-medium text-black">
-              Your name
-              <input
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setErrors((x) => ({ ...x, name: undefined }));
-                }}
-                className={inputClass}
-                autoComplete="name"
-                placeholder="e.g. Chinedu O."
-              />
-              {errors.name ? (
-                <span className="mt-1 block text-xs text-red-600">{errors.name}</span>
-              ) : null}
-            </label>
-
-            <div>
-              <p id={`${ratingGroupId}-rating-label`} className="text-sm font-medium text-black">
-                Star rating
+          {done ? (
+            <div className="space-y-4 text-sm text-black/75">
+              <p className="text-base font-semibold text-black">Review received.</p>
+              <p>
+                Our customer service team will check it. If approved, it will appear on the site.
               </p>
-              <div className="mt-2">
-                <StarRatingInput
-                  value={rating}
-                  onChange={(n) => {
-                    setRating(n);
-                    setErrors((x) => ({ ...x, rating: undefined }));
-                  }}
-                  idPrefix={ratingGroupId}
-                />
-              </div>
-              {errors.rating ? (
-                <span className="mt-1 block text-xs text-red-600">{errors.rating}</span>
-              ) : null}
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full rounded-full bg-[#c9fa49] py-3 text-sm font-semibold text-black soft-press hover:brightness-95"
+              >
+                Done
+              </button>
             </div>
+          ) : (
+            <div className="space-y-4">
+              <label className="block text-sm font-medium text-black">
+                Your name
+                <input
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setErrors((x) => ({ ...x, name: undefined }));
+                  }}
+                  className={inputClass}
+                  autoComplete="name"
+                  placeholder="e.g. Chinedu O."
+                />
+                {errors.name ? (
+                  <span className="mt-1 block text-xs text-red-600">{errors.name}</span>
+                ) : null}
+              </label>
 
-            <label className="block text-sm font-medium text-black">
-              Your review
-              <textarea
-                value={review}
-                onChange={(e) => {
-                  setReview(e.target.value);
-                  setErrors((x) => ({ ...x, review: undefined }));
-                }}
-                rows={4}
-                className={inputClass}
-                placeholder="Tell us what worked for you (or what didn’t)."
-              />
-              {errors.review ? (
-                <span className="mt-1 block text-xs text-red-600">{errors.review}</span>
+              {!lockedProduct ? (
+                <label className="block text-sm font-medium text-black">
+                  Product
+                  <SiteSelect
+                    value={selectedSlug}
+                    onChange={(value) => {
+                      setSelectedSlug(value);
+                      setErrors((x) => ({ ...x, product: undefined }));
+                    }}
+                    className={inputClass}
+                    options={products.map((product) => ({
+                      value: product.slug,
+                      label: product.name,
+                    }))}
+                  />
+                  {errors.product ? (
+                    <span className="mt-1 block text-xs text-red-600">{errors.product}</span>
+                  ) : null}
+                </label>
               ) : null}
-            </label>
 
-            <button
-              type="button"
-              onClick={submit}
-              className="w-full rounded-full bg-[#c9fa49] py-3 text-sm font-semibold text-black hover:brightness-95"
-            >
-              Send on WhatsApp
-            </button>
-          </div>
+              <div>
+                <p id={`${ratingGroupId}-rating-label`} className="text-sm font-medium text-black">
+                  Star rating
+                </p>
+                <div className="mt-2">
+                  <StarRatingInput
+                    value={rating}
+                    onChange={(n) => {
+                      setRating(n);
+                      setErrors((x) => ({ ...x, rating: undefined }));
+                    }}
+                    idPrefix={ratingGroupId}
+                  />
+                </div>
+                {errors.rating ? (
+                  <span className="mt-1 block text-xs text-red-600">{errors.rating}</span>
+                ) : null}
+              </div>
+
+              <label className="block text-sm font-medium text-black">
+                Your review
+                <textarea
+                  value={review}
+                  onChange={(e) => {
+                    setReview(e.target.value);
+                    setErrors((x) => ({ ...x, review: undefined }));
+                  }}
+                  rows={4}
+                  className={inputClass}
+                  placeholder="Tell us what worked for you (or what didn’t)."
+                />
+                {errors.review ? (
+                  <span className="mt-1 block text-xs text-red-600">{errors.review}</span>
+                ) : null}
+              </label>
+
+              <CaptchaField onToken={setCaptchaToken} resetSignal={captchaReset} />
+
+              {errors.form ? (
+                <p className="text-sm font-medium text-red-600">{errors.form}</p>
+              ) : null}
+
+              <button
+                type="button"
+                disabled={pending || !captchaToken}
+                onClick={() => void submit()}
+                className="w-full rounded-full bg-[#c9fa49] py-3 text-sm font-semibold text-black soft-press hover:brightness-95 disabled:opacity-60"
+              >
+                {pending ? "Sending…" : "Submit review"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-export function AddReviewEntry({ reviewProductName }: AddReviewEntryProps) {
+export function AddReviewEntry({
+  reviewProductName: _reviewProductName,
+  productSlug,
+  products = [],
+}: AddReviewEntryProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -243,7 +329,8 @@ export function AddReviewEntry({ reviewProductName }: AddReviewEntryProps) {
       <AddReviewModal
         open={open}
         onClose={() => setOpen(false)}
-        productLabel={reviewProductName}
+        productSlug={productSlug}
+        products={products}
       />
     </>
   );

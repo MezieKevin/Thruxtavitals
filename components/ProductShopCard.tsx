@@ -1,12 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Product } from "@/lib/products";
+import { AddToCartButton } from "@/components/AddToCartButton";
+import { ProductPrice } from "@/components/ProductPrice";
+import type { CatalogProduct } from "@/lib/catalog";
+import { productPriceView } from "@/lib/productPricing";
 
 function badgeFor(slug: string): { text: string; className: string } {
   if (slug === "coq10") {
     return { text: "HEART HEALTH", className: "bg-red-600 text-white" };
   }
-  return { text: "VITALITY", className: "bg-red-600 text-white" };
+  if (slug === "testosterone-booster-plus") {
+    return { text: "VITALITY", className: "bg-red-600 text-white" };
+  }
+  return { text: "SUPPLEMENT", className: "bg-black text-white" };
 }
 
 export function ProductShopCard({
@@ -14,15 +20,18 @@ export function ProductShopCard({
   anchorId,
   variant = "default",
   listClassName,
+  cms = false,
 }: {
-  product: Product;
+  product: CatalogProduct | (CatalogProduct & Record<string, unknown>);
   anchorId?: string;
   /** Narrow card for horizontal scroll rows (e.g. product page cross-sell). */
   variant?: "default" | "carousel";
   /** Extra classes on the root `li` (e.g. responsive flex-basis for carousels). */
   listClassName?: string;
+  cms?: boolean;
 }) {
   const badge = badgeFor(product.slug);
+  const pricing = productPriceView(product);
   const href = `/order/${product.slug}`;
   const carousel = variant === "carousel";
   const liCarouselFixed =
@@ -35,15 +44,19 @@ export function ProductShopCard({
       id={anchorId}
       className={[
         carousel
-          ? "shrink-0 snap-start scroll-mt-28 flex flex-col overflow-hidden rounded-xl border-2 border-black bg-white shadow-sm"
-          : "scroll-mt-28 flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm",
+          ? "shrink-0 snap-start scroll-mt-28 flex flex-col overflow-hidden rounded-xl border-2 border-black bg-white shadow-sm soft-lift"
+          : "scroll-mt-28 flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm soft-lift",
         liCarouselFixed,
         listClassName ?? "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <Link href={href} className="group relative aspect-[4/3] bg-black/5">
+      <Link
+        href={href}
+        data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}
+        className={`group relative bg-[#c9fa49]/10 ${carousel ? "aspect-[4/3]" : "aspect-[5/4]"}`}
+      >
         <span
           className={`absolute left-3 top-3 z-10 rounded-full font-bold uppercase tracking-wide text-white sm:left-4 sm:top-4 ${
             carousel
@@ -53,6 +66,15 @@ export function ProductShopCard({
         >
           {badge.text}
         </span>
+        {pricing.onSale ? (
+          <span
+            className={`absolute right-3 top-3 z-10 rounded-full border border-black bg-[#c9fa49] font-bold uppercase tracking-wide text-black sm:right-4 sm:top-4 ${
+              carousel ? "px-2 py-0.5 text-[9px] sm:text-[10px]" : "px-2.5 py-1 text-[10px]"
+            }`}
+          >
+            {pricing.label}
+          </span>
+        ) : null}
         <Image
           src={product.image}
           alt={product.imageAlt}
@@ -67,14 +89,14 @@ export function ProductShopCard({
           }
         />
       </Link>
-      <div className={`flex flex-1 flex-col ${carousel ? "p-4" : "p-6"}`}>
+      <div className="flex flex-1 flex-col p-4" data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}>
         <h3
-          className={`font-semibold text-black ${carousel ? "text-base sm:text-lg" : "text-xl"}`}
+          className={`font-semibold text-black ${carousel ? "text-base sm:text-lg" : "text-lg"}`}
         >
           {product.name}
         </h3>
         <p
-          className={`mt-1 text-accent-outlined ${carousel ? "text-xs sm:text-sm" : "text-sm"}`}
+          className={`mt-1 leading-snug text-black/70 ${carousel ? "text-xs sm:text-sm" : "text-sm"}`}
         >
           {product.subtitle}
         </p>
@@ -90,12 +112,32 @@ export function ProductShopCard({
         >
           {product.specs[0]}
         </p>
+        <ProductPrice product={product} size={carousel ? "sm" : "md"} className="mt-2" />
+        {product.available === false || (typeof product.stockQty === "number" && product.stockQty < 1) ? (
+          <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-red-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden />
+            Out of stock
+          </p>
+        ) : typeof product.stockQty === "number" ? (
+          <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-black/15 bg-[#c9fa49]/35 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-black">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#c9fa49] ring-1 ring-black/40" aria-hidden />
+            {product.stockQty} in stock
+          </p>
+        ) : null}
+        <AddToCartButton
+          slug={product.slug}
+          available={
+            product.available !== false &&
+            !(typeof product.stockQty === "number" && product.stockQty < 1)
+          }
+          className={carousel ? "mt-3" : "mt-4"}
+        />
         <Link
           href={href}
           className={`inline-flex w-full items-center justify-center rounded-full border-2 border-black font-semibold text-black transition hover:bg-black hover:text-white ${
             carousel
               ? "mt-3 py-2 text-xs sm:mt-4 sm:py-2.5 sm:text-sm"
-              : "mt-6 py-3 text-sm"
+              : "mt-3 py-2.5 text-sm"
           }`}
         >
           View product & order

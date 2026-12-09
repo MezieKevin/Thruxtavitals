@@ -1,0 +1,177 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { VitalityIcon } from "@/components/VitalityIcon";
+
+const LINKS = [
+  { href: "/admin", label: "Orders", hint: "Checkouts and delivery" },
+  { href: "/admin/products", label: "Products", hint: "Price and stock" },
+  { href: "/admin/copy", label: "Site editor", hint: "Live preview and copy" },
+  { href: "/admin/reviews", label: "Reviews", hint: "Approve and edit" },
+  { href: "/admin/emails", label: "Emails", hint: "Outbox" },
+  { href: "/admin/account", label: "Account", hint: "Login, 2FA, integrations" },
+];
+
+function isActive(pathname: string, href: string) {
+  if (href === "/admin") {
+    return pathname === "/admin" || pathname.startsWith("/admin/orders");
+  }
+  return pathname.startsWith(href);
+}
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [pendingLogout, setPendingLogout] = useState(false);
+  const lastTouch = useRef(0);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    function touchSession() {
+      const now = Date.now();
+      if (now - lastTouch.current < 60_000) return;
+      lastTouch.current = now;
+      void fetch("/api/admin/session/touch", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }).then(async (response) => {
+        if (response.status === 401) {
+          window.location.href = "/admin/login";
+        }
+      });
+    }
+
+    function onActivity() {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(touchSession, 400);
+    }
+
+    const windowEvents: Array<keyof WindowEventMap> = [
+      "mousemove",
+      "mousedown",
+      "keydown",
+      "touchstart",
+      "scroll",
+    ];
+    for (const event of windowEvents) window.addEventListener(event, onActivity, { passive: true });
+    document.addEventListener("visibilitychange", onActivity);
+    touchSession();
+    return () => {
+      if (timer) clearTimeout(timer);
+      for (const event of windowEvents) window.removeEventListener(event, onActivity);
+      document.removeEventListener("visibilitychange", onActivity);
+    };
+  }, []);
+
+  async function logout() {
+    setPendingLogout(true);
+    await fetch("/api/admin/logout", { method: "POST" });
+    window.location.href = "/admin/login";
+  }
+
+  const nav = (
+    <nav className="flex flex-1 flex-col gap-1 px-3">
+      {LINKS.map((link) => {
+        const active = isActive(pathname, link.href);
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            onClick={() => setOpen(false)}
+            className={`rounded-lg px-3 py-2.5 soft-press ${
+              active ? "bg-[#c9fa49] text-black" : "text-zinc-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <VitalityIcon
+                className={`h-3.5 w-3.5 shrink-0 ${active ? "text-black" : "text-[#c9fa49]"}`}
+              />
+              {link.label}
+            </span>
+            <span className={`mt-0.5 block pl-5 text-xs ${active ? "text-black/60" : "text-zinc-500"}`}>
+              {link.hint}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-dvh bg-zinc-100 text-zinc-950">
+      {open ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 z-30 bg-black/40 soft-fade-in lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 flex-col bg-zinc-950 text-white lg:flex ${
+          open ? "flex" : "hidden"
+        }`}
+      >
+        <div className="px-5 py-6">
+          <BrandMark variant="logo" logoClassName="h-9 w-auto" />
+          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+            <VitalityIcon className="h-4 w-4 text-[#c9fa49]" />
+            Admin desk
+          </p>
+        </div>
+        {nav}
+        <div className="border-t border-white/10 p-3">
+          <button
+            type="button"
+            onClick={() => setConfirmLogout(true)}
+            className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-zinc-300 soft-press hover:bg-white/5 hover:text-white"
+          >
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6">
+          <button
+            type="button"
+            className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-sm font-semibold soft-press lg:hidden"
+            onClick={() => setOpen(true)}
+          >
+            Menu
+          </button>
+          <BrandMark
+            variant="lockup"
+            iconClassName="h-5 w-5 text-[#c9fa49]"
+            className="text-zinc-800"
+          />
+        </header>
+        <div key={pathname} className="px-4 py-6 soft-page-in sm:px-8 sm:py-8">
+          {children}
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Log out?"
+        body="You will need your email and password to sign back in."
+        confirmLabel="Log out"
+        tone="danger"
+        pending={pendingLogout}
+        onCancel={() => {
+          if (!pendingLogout) setConfirmLogout(false);
+        }}
+        onConfirm={() => void logout()}
+      />
+    </div>
+  );
+}

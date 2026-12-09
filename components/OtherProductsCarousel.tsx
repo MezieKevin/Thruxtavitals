@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProductShopCard } from "@/components/ProductShopCard";
-import type { Product } from "@/lib/products";
+import type { CatalogProduct } from "@/lib/catalog";
 
-export type CrossSellItem = { product: Product; key: string };
+export type CrossSellItem = { product: CatalogProduct; key: string };
 
 /**
  * Horizontal cross-sell: 1 card width on mobile, 3 on tablet (md), 4 on desktop (lg).
  * Gap is gap-3 (0.75rem) — flex-basis matches (n − 1) gaps for n visible columns.
  */
-export function OtherProductsCarousel({ items }: { items: CrossSellItem[] }) {
+export function OtherProductsCarousel({ items, cms = false }: { items: CrossSellItem[]; cms?: boolean }) {
   const scrollerRef = useRef<HTMLUListElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -77,6 +77,7 @@ export function OtherProductsCarousel({ items }: { items: CrossSellItem[] }) {
             product={p}
             variant="carousel"
             listClassName={itemBasisClass}
+            cms={cms}
           />
         ))}
       </ul>

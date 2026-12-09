@@ -1,6 +1,5 @@
 "use client";
 
-import { PHONE_DISPLAY, WHATSAPP_WA } from "@/lib/contact";
 import { useModalOverlayOptional } from "@/components/ModalOverlayContext";
 
 function WhatsAppGlyph({ className }: { className?: string }) {
@@ -16,11 +15,17 @@ function WhatsAppGlyph({ className }: { className?: string }) {
   );
 }
 
-const WA_HREF = `https://wa.me/${WHATSAPP_WA}`;
-const WA_TITLE =
-  `WhatsApp ${PHONE_DISPLAY} — 24/7. Call or text: 9am–6pm. Tap to chat.`;
-
-export function FloatingWhatsApp() {
+export function FloatingWhatsApp({
+  phone,
+  waNumber,
+  hours,
+  cms = false,
+}: {
+  phone: string;
+  waNumber: string;
+  hours: string;
+  cms?: boolean;
+}) {
   const overlay = useModalOverlayOptional();
 
   if (overlay && overlay.openCount > 0) {
@@ -30,16 +35,13 @@ export function FloatingWhatsApp() {
   return (
     <div className="pointer-events-none fixed bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] left-3 z-[46] flex flex-col items-start gap-1 sm:bottom-[calc(8rem+env(safe-area-inset-bottom,0px))] sm:left-5">
       <a
-        href={WA_HREF}
+        href={`https://wa.me/${waNumber}`}
         target="_blank"
         rel="noopener noreferrer"
-        title={WA_TITLE}
+        title={`WhatsApp ${phone}. ${hours}`}
         className="pointer-events-auto flex flex-col items-center gap-1 rounded-2xl shadow-xl transition hover:scale-[1.03] hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
       >
-        <span className="sr-only">
-          Open WhatsApp {PHONE_DISPLAY}. WhatsApp 24 hours. Call or text 9am to
-          6pm.
-        </span>
+        <span className="sr-only">Open WhatsApp {phone}. {hours}</span>
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white sm:h-16 sm:w-16">
           <WhatsAppGlyph className="h-8 w-8 sm:h-9 sm:w-9" />
         </span>
@@ -48,7 +50,9 @@ export function FloatingWhatsApp() {
           <span className="mt-0.5 block font-normal text-white/90">
             Call/text 9am–6pm
           </span>
-          <span className="mt-0.5 block text-white">{PHONE_DISPLAY}</span>
+          <span className="mt-0.5 block text-white" data-cms={cms ? "phone" : undefined} data-cms-group={cms ? "settings" : undefined}>
+            {phone}
+          </span>
         </span>
       </a>
     </div>

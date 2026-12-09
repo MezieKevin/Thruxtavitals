@@ -1,17 +1,22 @@
 import type { Product } from "@/lib/products";
-import { PRODUCTS } from "@/lib/products";
 
-/** Category ids from `SHOP_CATEGORIES` → which product slugs to show */
-export function productsForCategory(categoryId: string): Product[] {
+type Categorized = Product & { categoryId?: string | null };
+
+/** Filter catalog products by category id (`all` shows everything). */
+export function productsForCategory<T extends Categorized>(categoryId: string, products: T[]): T[] {
+  if (categoryId === "all") return products;
+
+  const byId = products.filter((p) => (p.categoryId || "") === categoryId);
+  if (byId.length > 0) return byId;
+
+  // Legacy slug fallback while older rows may lack categoryId
   switch (categoryId) {
-    case "all":
-      return PRODUCTS;
     case "heart":
-      return PRODUCTS.filter((p) => p.slug === "coq10");
+      return products.filter((p) => p.slug === "coq10");
     case "vitality":
     case "mens-sexual":
-      return PRODUCTS.filter((p) => p.slug === "testosterone-booster-plus");
+      return products.filter((p) => p.slug === "testosterone-booster-plus");
     default:
-      return PRODUCTS;
+      return [];
   }
 }

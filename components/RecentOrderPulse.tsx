@@ -1,88 +1,82 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { pickRandomNigerianFullName } from "@/lib/nigerianNames";
-import { PRODUCTS } from "@/lib/products";
-
-type RecentOrderPulseProps = {
-  className?: string;
-};
-
-function buildOrderLine(): string {
-  const name = pickRandomNigerianFullName();
-  const secs = 8 + Math.floor(Math.random() * 92);
-  const product = PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)]!;
-  return `${name} made an order for ${product.name} ${secs} seconds ago.`;
-}
-
-/** Next refresh delay (ms): random between bounds so updates feel organic. */
-function nextRefreshMs(): number {
-  return 4500 + Math.floor(Math.random() * 18500);
-}
+import { useEffect, useState } from "react";
+import { useModalOverlayOptional } from "@/components/ModalOverlayContext";
+import {
+  msUntilNextOrderBoundary,
+  orderLineForSlot,
+  orderPhase,
+  orderSlot,
+  type OrderPhase,
+} from "@/lib/recentOrder";
 
 /**
- * Live-style social proof: new random line on an irregular timer, with motion
- * and glow so it catches the eye without blocking content.
+ * Site-wide social-proof alert. The line and the wait are chosen from the
+ * clock, not from each tab, so every open tab shows the same name at the same
+ * time. The wait after each alert changes: sometimes a few seconds, sometimes
+ * several minutes, sometimes more than ten. Each exact full name is used once,
+ * then only after every other full name.
  */
-export function RecentOrderPulse({ className = "" }: RecentOrderPulseProps) {
+export function RecentOrderPulse() {
+  const overlay = useModalOverlayOptional();
   const [line, setLine] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-  const timeoutRef = useRef<number | null>(null);
+  const [phase, setPhase] = useState<OrderPhase>("hidden");
 
   useEffect(() => {
     let cancelled = false;
+    let timer = 0;
 
-    const schedule = () => {
+    const tick = () => {
       if (cancelled) return;
-      timeoutRef.current = window.setTimeout(() => {
-        if (cancelled) return;
-        setLine(buildOrderLine());
-        setTick((t) => t + 1);
-        schedule();
-      }, nextRefreshMs());
+      const now = Date.now();
+      const nextPhase = orderPhase(now);
+      setPhase(nextPhase);
+      if (nextPhase !== "hidden") {
+        setLine(orderLineForSlot(orderSlot(now)));
+      }
+      timer = window.setTimeout(tick, Math.max(16, msUntilNextOrderBoundary(now)));
     };
 
-    setLine(buildOrderLine());
-    setTick((t) => t + 1);
-    schedule();
+    tick();
 
     return () => {
       cancelled = true;
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
+      window.clearTimeout(timer);
     };
   }, []);
 
+  const blocked = overlay != null && overlay.openCount > 0;
+  if (!line || phase === "hidden" || blocked) return null;
+
   return (
     <div
-      className={`recent-order-attention rounded-xl border-2 border-black bg-gradient-to-r from-[#c9fa49]/35 via-[#c9fa49]/15 to-white px-3 py-2.5 sm:px-4 sm:py-3 ${className}`}
+      className={`pointer-events-none fixed top-[4.75rem] right-3 z-[45] w-[min(22rem,calc(100vw-1.5rem))] sm:right-5 ${
+        phase === "out" ? "recent-order-toast-out" : "recent-order-toast-in"
+      }`}
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
-      <div className="flex items-start gap-2.5 sm:gap-3">
-        <span className="relative mt-0.5 flex h-3 w-3 shrink-0 self-center">
-          <span
-            className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c9fa49] opacity-60"
-            aria-hidden
-          />
-          <span
-            className="relative inline-flex h-3 w-3 rounded-full border-2 border-black bg-[#c9fa49]"
-            aria-hidden
-          />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-black/70">
-            Just ordered
-          </p>
-          <p
-            key={tick}
-            className="recent-order-line-enter mt-0.5 text-sm font-semibold leading-snug text-black sm:text-[0.95rem]"
-          >
-            {line ?? "\u00a0"}
-          </p>
+      <div className="rounded-2xl border-2 border-black bg-white px-3.5 py-3 shadow-xl">
+        <div className="flex items-start gap-2.5">
+          <span className="relative mt-1 flex h-2.5 w-2.5 shrink-0">
+            <span
+              className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c9fa49] opacity-70"
+              aria-hidden
+            />
+            <span
+              className="relative inline-flex h-2.5 w-2.5 rounded-full border border-black bg-[#c9fa49]"
+              aria-hidden
+            />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/55">
+              Just ordered
+            </p>
+            <p className="mt-0.5 text-sm font-semibold leading-snug text-black">
+              {line}
+            </p>
+          </div>
         </div>
       </div>
     </div>

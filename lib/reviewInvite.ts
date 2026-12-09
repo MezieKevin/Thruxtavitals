@@ -1,7 +1,7 @@
 import { WHATSAPP_WA } from "@/lib/contact";
 
-export function reviewWhatsAppUrl(message: string): string {
-  return `https://wa.me/${WHATSAPP_WA}?text=${encodeURIComponent(message)}`;
+export function reviewWhatsAppUrl(message: string, waNumber = WHATSAPP_WA): string {
+  return `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 }
 
 export function buildSubmittedReviewWhatsAppMessage(opts: {

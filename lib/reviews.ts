@@ -1,12 +1,17 @@
+export const MAX_REVIEWS = 8;
+
+export type ReviewStatus = "published" | "pending" | "draft";
+
 export type Review = {
   id: string;
-  productSlug: "coq10" | "testosterone-booster-plus";
+  productSlug: "coq10" | "testosterone-booster-plus" | string;
   author: string;
   initials: string;
-  rating: 5;
+  rating: 1 | 2 | 3 | 4 | 5;
   relativeTime: string;
   body: string;
   helpful: number;
+  status?: ReviewStatus;
 };
 
 export const REVIEWS: Review[] = [
@@ -17,7 +22,7 @@ export const REVIEWS: Review[] = [
     initials: "C",
     rating: 5,
     relativeTime: "3 months ago",
-    body: "My doctor mentioned CoQ10 with lifestyle changes. Two months on this 200 mg — I’m less wiped after work and walks feel easier.",
+    body: "Two months on 200mg CoQ10 and I feel the difference. Less tired, better energy for my family and most importantly my wifey.",
     helpful: 42,
   },
   {
@@ -27,7 +32,7 @@ export const REVIEWS: Review[] = [
     initials: "A",
     rating: 5,
     relativeTime: "5 months ago",
-    body: "Clear label, 120 caps, no weird aftertaste. Morning routine sorted.",
+    body: "Nothing like having a boost of steady energy, I feel less tired. My morning CoQ10 is now non-negotiable.",
     helpful: 18,
   },
   {
@@ -47,7 +52,7 @@ export const REVIEWS: Review[] = [
     initials: "E",
     rating: 5,
     relativeTime: "1 month ago",
-    body: "Veg caps, easy instructions. Support helped with meal timing — reordered for my brother too.",
+    body: "Been on it about a month now. Mornings feel stronger and I’m not dragging after work anymore. Even ordered another bottle for my brother.",
     helpful: 12,
   },
   {
@@ -57,7 +62,7 @@ export const REVIEWS: Review[] = [
     initials: "F",
     rating: 5,
     relativeTime: "6 weeks ago",
-    body: "Desk job + wanted heart support. CoQ10 every morning — simple habit, steady energy.",
+    body: "My 9-5 job was draining me. I felt drained most times. I highly recommend using CoQ10.",
     helpful: 27,
   },
   {
@@ -67,7 +72,7 @@ export const REVIEWS: Review[] = [
     initials: "I",
     rating: 5,
     relativeTime: "4 months ago",
-    body: "Stressful quarter — more drive and focus. I sleep more and drink water; this caps it off for me.",
+    body: "Stress stress stress, we are always going through one thing or the other. But now I sleep more and drink water; the supplement helped.",
     helpful: 56,
   },
 ];

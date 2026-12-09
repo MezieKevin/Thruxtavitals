@@ -1,86 +1,154 @@
 import Link from "next/link";
-import { PHONE_DISPLAY, WHATSAPP_WA } from "@/lib/contact";
+import { BrandLockup } from "@/components/BrandLockup";
+import { CmsText } from "@/components/CmsText";
+import { getCatalogProducts, getSiteCopy } from "@/lib/catalog";
+import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/contact";
+import { toWaNumber } from "@/lib/orders";
 
-const PHONE_TEL = "+2347084706535";
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function TikTokIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden fill="currentColor">
+      <path d="M14.5 3c.4 2.6 1.8 4.4 4.3 4.7v2.5c-1.5 0-2.9-.5-4.2-1.4v6.6c0 3.4-2.6 6.1-6.1 6.1S2.4 18.8 2.4 15.4c0-3.3 2.5-6 5.8-6.1v2.6c-1.7.1-3.1 1.5-3.1 3.5 0 1.9 1.5 3.5 3.4 3.5s3.4-1.6 3.4-3.5V3h2.6Z" />
+    </svg>
+  );
+}
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      aria-hidden
-      fill="currentColor"
-    >
+    <svg className={className} viewBox="0 0 24 24" aria-hidden fill="currentColor">
       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
     </svg>
   );
 }
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const [copy, products] = await Promise.all([getSiteCopy(), getCatalogProducts()]);
+  const phoneHref = `tel:+${toWaNumber(copy.phone)}`;
+  const waHref = `https://wa.me/${toWaNumber(copy.phone)}`;
+
   return (
-    <footer
-      id="site-footer"
-      className="border-t border-black/10 bg-black text-white"
-    >
+    <footer id="site-footer" className="border-t border-black/10 bg-black text-white">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 sm:grid-cols-2 sm:gap-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 sm:gap-12">
           <div>
             <p className="text-lg font-semibold">
-              Thruxta<span className="text-accent-outlined">Vitals</span>
+              <BrandLockup variant="footer" accentClassName="text-accent-outlined" />
             </p>
-            <p className="mt-3 max-w-md text-sm text-white/65">
-              CoQ10 & men's vitality. Order online, pay on delivery, chat us on
-              WhatsApp.
-            </p>
-            <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-white/80">
+            <CmsText id="footerBlurb" as="p" group="settings" className="mt-3 max-w-md text-sm text-white/65" />
+            <nav
+              aria-label="Footer site links"
+              className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-white/80"
+            >
               <Link href="/" className="hover:text-white">
                 Home
               </Link>
               <Link href="/shop" className="hover:text-white">
                 Shop
               </Link>
-              <Link href="/shop" className="hover:text-white">
-                Shop
+              <Link href="/#featured-shop" className="hover:text-white">
+                Bestsellers
+              </Link>
+              <Link href="/#why-buy" className="hover:text-white">
+                Why Thruxta
+              </Link>
+            </nav>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-[#c9fa49] hover:text-black"
+              >
+                <InstagramIcon className="h-4 w-4" />
+                Instagram
+              </a>
+              <a
+                href={TIKTOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-[#c9fa49] hover:text-black"
+              >
+                <TikTokIcon className="h-4 w-4" />
+                TikTok
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-accent-outlined">
+              Products
+            </p>
+            <nav aria-label="Footer product links" className="mt-3 flex flex-col gap-2 text-sm text-white/80">
+              {products.map((product) => (
+                <Link
+                  key={product.slug}
+                  href={`/order/${product.slug}`}
+                  className="hover:text-white"
+                >
+                  {product.name}
+                </Link>
+              ))}
+              <Link href="/shop" className="mt-1 font-medium text-[#c9fa49] hover:text-white">
+                View all products
               </Link>
             </nav>
           </div>
 
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-accent-outlined">
-              Contact
-            </p>
-            <p className="mt-2 text-xs text-white/50">
-              Call or text: 9am–6pm · WhatsApp: 24/7
-            </p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-accent-outlined">Contact</p>
+            <CmsText id="hours" as="p" group="settings" className="mt-2 text-xs text-white/50" />
             <p className="mt-4 text-sm text-white/85">
               <span className="text-white/55">Phone · </span>
               <a
-                href={`tel:${PHONE_TEL}`}
+                href={phoneHref}
                 className="font-medium text-white underline decoration-white/30 underline-offset-2 hover:decoration-white"
               >
-                {PHONE_DISPLAY}
+                <CmsText id="phone" group="settings" />
               </a>
             </p>
+            {copy.email ? (
+              <p className="mt-3 text-sm text-white/85">
+                <span className="text-white/55">Email · </span>
+                <a
+                  href={`mailto:${copy.email}`}
+                  className="font-medium text-white underline decoration-white/30 underline-offset-2"
+                >
+                  <CmsText id="email" group="settings" />
+                </a>
+              </p>
+            ) : null}
             <p className="mt-3">
               <a
-                href={`https://wa.me/${WHATSAPP_WA}`}
+                href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/15"
               >
                 <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
-                <span>WhatsApp {PHONE_DISPLAY}</span>
+                <span>
+                  WhatsApp <CmsText id="phone" group="settings" />
+                </span>
               </a>
             </p>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/85">
               <span className="text-white/55">Address · </span>
-              No 14 Oyeyinka Williams Street, Ejigbo, Lagos
+              <CmsText id="address" group="settings" />
             </p>
           </div>
         </div>
 
         <p className="mt-10 border-t border-white/10 pt-8 text-center text-xs text-white/45">
-          © {new Date().getFullYear()} Thruxta Vitals. All rights reserved.
+          © {new Date().getFullYear()} {copy.brandName}. All rights reserved.
         </p>
       </div>
     </footer>

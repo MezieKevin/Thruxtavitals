@@ -1,188 +1,899 @@
 /**
- * Large pool of Nigerian given names and surnames. Full names are formed as
- * first + last so combinations exceed 1,000 — each random pair is unlikely to
- * repeat across page loads.
+ * Nigerian given names and surnames. A full name is first + a different
+ * middle name + surname. The “just ordered” alert does not pick at random:
+ * every visitor and every tab shares one clock. The clock walks a permutation
+ * of every combination, so an exact full name is not shown again until every
+ * other full name has appeared. The walk then continues, so the alert never
+ * runs out of names.
  */
-export const NIGERIAN_FIRST_NAMES = [
-  "Adebayo",
-  "Adebola",
-  "Adeola",
-  "Adewale",
-  "Adunni",
-  "Aisha",
-  "Ajoke",
-  "Amina",
-  "Amarachi",
-  "Bassey",
-  "Blessing",
-  "Bolaji",
-  "Chidi",
-  "Chidinma",
-  "Chinedu",
-  "Chinonso",
-  "Chioma",
-  "Chukwudi",
-  "Chukwuemeka",
-  "Damilola",
-  "Destiny",
-  "Ebuka",
-  "Efe",
-  "Emeka",
-  "Emmanuel",
-  "Ebere",
-  "Faith",
-  "Fatima",
-  "Folake",
-  "Funke",
-  "Funmilayo",
-  "Gbenga",
-  "Gift",
-  "Grace",
-  "Hauwa",
-  "Henry",
-  "Hope",
-  "Ibrahim",
-  "Ifeanyi",
-  "Ifeoma",
-  "Ijeoma",
-  "Isoken",
-  "Ireti",
-  "James",
-  "Joseph",
-  "Jumoke",
-  "Kelechi",
-  "Kemi",
-  "Kolawole",
-  "Mary",
-  "Mercy",
-  "Michael",
-  "Mohammed",
-  "Nduka",
-  "Ngozi",
-  "Nnenna",
-  "Nnamdi",
-  "Obinna",
-  "Olamide",
-  "Oluchi",
-  "Olumide",
-  "Oluwaseun",
-  "Oluwatobi",
-  "Osaretin",
-  "Patrick",
-  "Peter",
-  "Precious",
-  "Raymond",
-  "Ruth",
-  "Sade",
-  "Samuel",
-  "Segun",
-  "Sarah",
-  "Stella",
-  "Taiwo",
-  "Temitope",
-  "Tochukwu",
-  "Tunde",
-  "Uche",
-  "Ugochi",
-  "Umar",
-  "Victoria",
-  "Williams",
-  "Yewande",
-  "Yetunde",
-  "Yusuf",
-  "Zainab",
-  "Zara",
-] as const;
 
-export const NIGERIAN_SURNAMES = [
-  "Abubakar",
-  "Adebayo",
-  "Adegoke",
-  "Adeleke",
-  "Adeyemi",
-  "Agboola",
-  "Ajayi",
-  "Akinola",
-  "Akintunde",
-  "Alabi",
-  "Anozie",
-  "Anyanwu",
-  "Asika",
-  "Attah",
-  "Audu",
-  "Ayodele",
-  "Babangida",
-  "Babatunde",
-  "Bakare",
-  "Bello",
-  "Chukwu",
-  "Danjuma",
-  "Dike",
-  "Ekeh",
-  "Ekundayo",
-  "Emenike",
-  "Eze",
-  "Ezema",
-  "Fashola",
-  "Garba",
-  "Gbadamosi",
-  "Hassan",
-  "Ibeh",
-  "Idowu",
-  "Idris",
-  "Igwe",
-  "Ilori",
-  "Iyamu",
-  "Jaja",
-  "Jimoh",
-  "Kalu",
-  "Lawal",
-  "Madu",
-  "Makinde",
-  "Mohammed",
-  "Musa",
-  "Ndukwe",
-  "Njoku",
-  "Nnamani",
-  "Nwosu",
-  "Obi",
-  "Ogunbiyi",
-  "Ogunleye",
-  "Okafor",
-  "Okonkwo",
-  "Okoye",
-  "Oladipo",
-  "Olawale",
-  "Omehia",
-  "Onuoha",
-  "Onyeka",
-  "Opara",
-  "Orji",
-  "Osagie",
-  "Oyelaran",
-  "Owolabi",
-  "Peters",
-  "Sanni",
-  "Shagari",
-  "Sobowale",
-  "Suleiman",
-  "Tijani",
-  "Uche",
-  "Udom",
-  "Ukah",
-  "Umar",
-  "Waziri",
-  "Yabagi",
-  "Yakubu",
-  "Yusuf",
-] as const;
+const RAW_FIRST_NAMES = `
+Abba
+Abdulkareem
+Abdullahi
+Abdulrahman
+Abiodun
+Abiola
+Abisola
+Abraham
+Ada
+Adaeze
+Adanna
+Adanze
+Adebayo
+Adebola
+Adebomi
+Adebisi
+Adebusola
+Adedayo
+Adedoyin
+Adefemi
+Adeife
+Adejoke
+Adekunle
+Adelabu
+Adeleke
+Adeleye
+Adenike
+Adeniyi
+Adeola
+Adepeju
+Aderonke
+Adesewa
+Adesuwa
+Adetola
+Adetoun
+Adewale
+Adeyinka
+Adiza
+Adunni
+Afolabi
+Aisha
+Ajoke
+Akeem
+Akpan
+Amaka
+Amina
+Aminat
+Aminu
+Amarachi
+Andrew
+Angela
+Aniefiok
+Anthonia
+Anthony
+Aondofa
+Ariyo
+Augustina
+Ayobami
+Ayodeji
+Ayomide
+Azuka
+Babajide
+Babatunde
+Balarabe
+Bankole
+Basirat
+Beatrice
+Benjamin
+Binta
+Bisola
+Bola
+Bolanle
+Bolaji
+Boluwatife
+Bose
+Bright
+Bukola
+Bunmi
+Cecilia
+Charles
+Chiamaka
+Chiamanda
+Chibueze
+Chibuzo
+Chidera
+Chidiebere
+Chidiebube
+Chidi
+Chidinma
+Chigozie
+Chika
+Chike
+Chikwado
+Chima
+Chimamanda
+Chimezie
+Chinaza
+Chinelo
+Chinedu
+Chinenye
+Chinonso
+Chinwe
+Chinyere
+Chisom
+Chioma
+Chizoba
+Christian
+Christiana
+Christopher
+Chukwudi
+Chukwuemeka
+Clement
+Comfort
+Cynthia
+Damilola
+Daniel
+David
+Deborah
+Destiny
+Dolapo
+Ebuka
+Ebube
+Ebere
+Ebi
+Echezona
+Edafe
+Efe
+Efosa
+Eghosa
+Ejiro
+Ekene
+Emeka
+Emem
+Emmanuel
+Ene
+Eniola
+Esther
+Etim
+Eunice
+Faith
+Fatima
+Femi
+Feyisayo
+Firdaus
+Fisayo
+Florence
+Folake
+Francis
+Franklin
+Friday
+Funke
+Funmilayo
+Gabriel
+Ganiyat
+Gbenga
+Gbemisola
+Gift
+Godwin
+Grace
+Hadiza
+Halima
+Hamza
+Hannah
+Haruna
+Hauwa
+Helen
+Henry
+Hope
+Ibrahim
+Ibukun
+Idowu
+Idris
+Ife
+Ifeanyi
+Ifeoluwa
+Ifeoma
+Ifunanya
+Ijeoma
+Ikenna
+Ikechukwu
+Imaobong
+Imelda
+Iniobong
+Isaac
+Isaiah
+Isi
+Isioma
+Isoken
+Israel
+Itohan
+Iyabo
+Iyanu
+Iyinoluwa
+Ireti
+Jacob
+James
+Janet
+Jide
+John
+Joke
+Jonathan
+Joseph
+Joshua
+Joy
+Juliet
+Jumoke
+Justina
+Kabir
+Kamal
+Kanyinsola
+Kehinde
+Kelechi
+Kelvin
+Kemi
+Kenneth
+Kingsley
+Kolawole
+Kosisochukwu
+Kunle
+Ladi
+Lamide
+Lateef
+Lateefah
+Lauretta
+Lilian
+Linda
+Lola
+Lolade
+Loveth
+Lucy
+Luke
+Lydia
+Mabel
+Mairo
+Mariam
+Mark
+Martha
+Martins
+Mary
+Matthew
+Mayowa
+Mercy
+Michael
+Modupe
+Mohammed
+Mojisola
+Monday
+Monifa
+Morayo
+Morenike
+Morenikeji
+Moses
+Muiz
+Musa
+Mustapha
+Nafisa
+Naomi
+Nasir
+Nathan
+Nduka
+Ngozi
+Nkechi
+Nkiruka
+Nneka
+Nnenna
+Nnamdi
+Nonso
+Nora
+Nosakhare
+Nse
+Nura
+Nurudeen
+Nwando
+Obafemi
+Obiageli
+Obianuju
+Obinna
+Obioma
+Odion
+Ogechi
+Oghene
+Oghenekaro
+Oghenetega
+Ojo
+Okeoghene
+Ola
+Oladimeji
+Oladipupo
+Olajide
+Olajumoke
+Olakunle
+Olalekan
+Olamide
+Olamilekan
+Oluchi
+Olanrewaju
+Olaoluwa
+Olaronke
+Olasunkanmi
+Olatunji
+Olawunmi
+Olayemi
+Olayinka
+Olubukola
+Olubunmi
+Olufemi
+Olufunke
+Olugbenga
+Olumide
+Olumuyiwa
+Oluomachi
+Oluwadamilare
+Oluwadarasimi
+Oluwafemi
+Oluwafunmilayo
+Oluwajuwon
+Oluwakemi
+Oluwapelumi
+Oluwasanmi
+Oluwaseun
+Oluwatobi
+Oluwatoyin
+Oluwayemisi
+Omolara
+Omowunmi
+Omotola
+Onome
+Opeyemi
+Oreoluwa
+Osaretin
+Osas
+Osasu
+Osaze
+Oseyemon
+Osinachi
+Osita
+Ovie
+Oyinkansola
+Patrick
+Patience
+Paul
+Peace
+Peter
+Philip
+Praise
+Precious
+Princess
+Racheal
+Rahman
+Raphael
+Rasheed
+Rasheedat
+Raymond
+Rebecca
+Rilwan
+Rita
+Roland
+Ronke
+Rotimi
+Ruth
+Sade
+Saheed
+Saidu
+Salamat
+Salihu
+Salim
+Samuel
+Sani
+Sarah
+Segun
+Seun
+Shade
+Shola
+Simisola
+Simon
+Solomon
+Somto
+Stella
+Stephen
+Sunday
+Susan
+Taiwo
+Tanimola
+Taye
+Temidayo
+Temilade
+Temiloluwa
+Temitope
+Terfa
+Theresa
+Titi
+Titilayo
+Titilope
+Tobi
+Tochukwu
+Tope
+Tosin
+Tunde
+Uche
+Uchenna
+Udo
+Uduak
+Ufuoma
+Ugochi
+Ujunwa
+Ukamaka
+Umar
+Umaru
+Usman
+Uzo
+Uzoamaka
+Uzochi
+Victor
+Victoria
+Vivian
+Wale
+Wasiu
+Williams
+Winifred
+Yemi
+Yewande
+Yetunde
+Yinka
+Yusuf
+Zahra
+Zainab
+Zara
+Zikora
+Zubaida
+`;
 
-/** Number of unique full-name combinations (first × last). */
-export const NIGERIAN_FULL_NAME_COMBO_COUNT =
-  NIGERIAN_FIRST_NAMES.length * NIGERIAN_SURNAMES.length;
+const RAW_SURNAMES = `
+Abdulkarim
+Abdullahi
+Abiodun
+Abiola
+Aboderin
+Abubakar
+Achebe
+Adah
+Adamu
+Adebayo
+Adebisi
+Adebowale
+Adedeji
+Adefarasin
+Adegbite
+Adegoke
+Adegun
+Adejumo
+Adekoya
+Adeleke
+Adeniran
+Adenuga
+Adepoju
+Aderibigbe
+Adesanya
+Adesina
+Adetokunbo
+Adewole
+Adewumi
+Adeyemi
+Adeyeye
+Adichie
+Afolabi
+Afolayan
+Agbaje
+Agbakwuru
+Agbo
+Agboola
+Agha
+Agu
+Ahmadu
+Ahmed
+Ajala
+Ajayi
+Ajibade
+Ajibola
+Ajose
+Akande
+Akeredolu
+Akindele
+Akingbade
+Akinlade
+Akinola
+Akinpelu
+Akinsanya
+Akintola
+Akintunde
+Akpabio
+Akpan
+Akubue
+Alabi
+Alade
+Alao
+Alhassan
+Ali
+Aliyu
+Alkali
+Amadi
+Amah
+Ameh
+Aminu
+Anene
+Ani
+Aniekan
+Anozie
+Anosike
+Anyanwu
+Apata
+Aremu
+Arinze
+Asika
+Asuquo
+Attah
+Audu
+Awolowo
+Ayeni
+Ayoade
+Ayodele
+Ayoola
+Azikiwe
+Babangida
+Babatunde
+Bakare
+Bala
+Balogun
+Bamgbose
+Bamidele
+Bankole
+Bassey
+Bello
+Benjamin
+Bitrus
+Chidoka
+Chikezie
+Chima
+Chukwu
+Chukwuma
+Coker
+Dada
+Dalhatu
+Dambazau
+Danjuma
+Dare
+Dike
+Dogo
+Dokubo
+Durojaiye
+Ebi
+Eboh
+Effiong
+Egwu
+Ekanem
+Eke
+Ekeh
+Ekwueme
+Ekundayo
+Elechi
+Elumelu
+Emeka
+Emenike
+Enahoro
+Essien
+Etuk
+Eyo
+Eze
+Ezeani
+Ezema
+Ezeoke
+Ezeugo
+Falana
+Falode
+Fashola
+Folorunsho
+Gana
+Garba
+Gbadamosi
+Gowon
+Haruna
+Hassan
+Ibeh
+Ibori
+Ibru
+Idahosa
+Idowu
+Idris
+Igbinovia
+Igbinedion
+Igwe
+Iheanacho
+Ihekweazu
+Ike
+Ikedi
+Ikenna
+Ikpeazu
+Ilo
+Ilori
+Imoke
+Inuwa
+Irabor
+Iroegbu
+Isa
+Ishola
+Ismail
+Iweala
+Iwu
+Iwuala
+Iyamu
+Iyayi
+Jaja
+Jaiyeola
+Jakande
+Jang
+Jibril
+Jimoh
+Jonathan
+Kachikwu
+Kadiri
+Kalu
+Kanu
+Kazeem
+Kehinde
+Kolade
+Kuti
+Kwankwaso
+Ladoja
+Ladipo
+Lamido
+Lar
+Lawal
+Lawani
+Madu
+Madueke
+Magoro
+Mahmud
+Maikori
+Maina
+Makanjuola
+Makinde
+Malami
+Mamman
+Martins
+Mbadinuju
+Mbaka
+Mbanefo
+Mohammed
+Momoh
+Monguno
+Musa
+Mustapha
+Nda
+Ndu
+Ndukwe
+Ndidi
+Njoku
+Nnaji
+Nnamani
+Nwabueze
+Nwankwo
+Nwaogu
+Nwobodo
+Nwoke
+Nwosu
+Nwoye
+Nze
+Obasanjo
+Obaseki
+Obasi
+Obi
+Obiano
+Oboh
+Ocholi
+Odafe
+Odey
+Odili
+Odinkalu
+Oduah
+Offor
+Ogbeh
+Ogbemudia
+Ogbonna
+Ogu
+Ogun
+Ogunbanjo
+Ogunbiyi
+Ogundipe
+Ogunjobi
+Ogunleye
+Ogunsanya
+Oguntade
+Ojo
+Ojukwu
+Okafor
+Okeke
+Okon
+Okonkwo
+Okorie
+Okoro
+Okorocha
+Okotie
+Okowa
+Okoye
+Okpara
+Okunola
+Oladipo
+Oladele
+Oladokun
+Olajide
+Olanipekun
+Olaniyan
+Olanrewaju
+Olatunji
+Olawale
+Olawoyin
+Olayinka
+Olejeme
+Olofin
+Olopade
+Olowu
+Olumese
+Olusegun
+Olusola
+Omaliko
+Omatseye
+Omehia
+Omisore
+Omokri
+Omoniyi
+Omotoso
+Oni
+Onobrakpeya
+Onu
+Onuoha
+Onwuka
+Onyeka
+Onyema
+Onyia
+Opara
+Oreagba
+Orji
+Orjiako
+Ortom
+Osagie
+Oshiomhole
+Osinbajo
+Osoba
+Osofisan
+Osuji
+Otedola
+Oteh
+Ovia
+Owolabi
+Oyelaran
+Oyegun
+Oyelese
+Oyeniyi
+Oyeyemi
+Peters
+Popoola
+Rabiu
+Raji
+Ribadu
+Sagay
+Salami
+Sambo
+Sanni
+Sanusi
+Saraki
+Shagari
+Shehu
+Shekarau
+Shettima
+Shinkafi
+Shobanjo
+Shonekan
+Sobowale
+Soludo
+Soyinka
+Suberu
+Sule
+Suleiman
+Tambuwal
+Tijani
+Tinubu
+Uba
+Ubah
+Uche
+Udom
+Uduaghan
+Ugwu
+Ukah
+Ukiwe
+Umar
+Umaru
+Umoh
+Useni
+Usman
+Utomi
+Uzodimma
+Wabara
+Waziri
+Wike
+Yabagi
+Yakubu
+Yaradua
+Yuguda
+Yunusa
+Yusuf
+Zango
+`;
 
-export function pickRandomNigerianFullName(): string {
-  const fi = Math.floor(Math.random() * NIGERIAN_FIRST_NAMES.length);
-  const li = Math.floor(Math.random() * NIGERIAN_SURNAMES.length);
-  return `${NIGERIAN_FIRST_NAMES[fi]} ${NIGERIAN_SURNAMES[li]}`;
+function uniqueNames(raw: string): string[] {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const part of raw.split("\n")) {
+    const name = part.trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    names.push(name);
+  }
+  return names;
+}
+
+export const NIGERIAN_FIRST_NAMES = uniqueNames(RAW_FIRST_NAMES);
+export const NIGERIAN_SURNAMES = uniqueNames(RAW_SURNAMES);
+
+const FIRST_COUNT = BigInt(NIGERIAN_FIRST_NAMES.length);
+const MIDDLE_SPAN = FIRST_COUNT > 1n ? FIRST_COUNT - 1n : 1n;
+const LAST_COUNT = BigInt(NIGERIAN_SURNAMES.length);
+
+/**
+ * Every first name, every other given name as the middle name, and every
+ * surname. Middle is never a copy of the first name.
+ */
+export const NIGERIAN_FULL_NAME_COMBO_COUNT = Number(
+  FIRST_COUNT * MIDDLE_SPAN * LAST_COUNT,
+);
+
+const NAME_SPACE = BigInt(NIGERIAN_FULL_NAME_COMBO_COUNT);
+
+function gcd(a: bigint, b: bigint): bigint {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x;
+}
+
+/** Multiplier for a bijection on the whole name space. */
+function coprimeStep(n: bigint): bigint {
+  if (n <= 1n) return 1n;
+  let step = 1580030173n % n;
+  if (step < 1n) step = 1n;
+  while (gcd(step, n) !== 1n) {
+    step += 1n;
+    if (step >= n) return 1n;
+  }
+  return step;
+}
+
+const NAME_STEP = coprimeStep(NAME_SPACE);
+const NAME_OFFSET = 104729n % (NAME_SPACE > 0n ? NAME_SPACE : 1n);
+
+/**
+ * Full name for a global time slot. The same slot always returns the same
+ * name. Consecutive slots walk every combination once, then continue.
+ */
+export function fullNameForSlot(slot: number): string {
+  const n = NAME_SPACE;
+  if (n <= 0n) return "Amina Bello";
+  const safeSlot = BigInt(Math.trunc(slot));
+  const index = ((safeSlot % n) + n) % n;
+  const mixed = (NAME_STEP * index + NAME_OFFSET) % n;
+
+  const middleOffset = (mixed % MIDDLE_SPAN) + 1n;
+  const rest = mixed / MIDDLE_SPAN;
+  const firstIndex = Number(rest % FIRST_COUNT);
+  const lastIndex = Number(rest / FIRST_COUNT);
+  const middleIndex = Number((BigInt(firstIndex) + middleOffset) % FIRST_COUNT);
+
+  const first = NIGERIAN_FIRST_NAMES[firstIndex] ?? NIGERIAN_FIRST_NAMES[0];
+  const middle = NIGERIAN_FIRST_NAMES[middleIndex] ?? first;
+  const last = NIGERIAN_SURNAMES[lastIndex] ?? NIGERIAN_SURNAMES[0];
+  return `${first} ${middle} ${last}`;
 }

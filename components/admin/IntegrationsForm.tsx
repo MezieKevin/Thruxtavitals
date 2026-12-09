@@ -1,0 +1,297 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { isEmail } from "@/lib/validate";
+
+const fieldClass =
+  "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900";
+const errorClass = "mt-1 text-xs font-medium text-red-600";
+
+type FormState = {
+  whatsapp_token: string;
+  whatsapp_phone_number_id: string;
+  smtp_host: string;
+  smtp_user: string;
+  smtp_pass: string;
+  admin_notify_email: string;
+  cloudinary_cloud_name: string;
+  cloudinary_api_key: string;
+  cloudinary_api_secret: string;
+};
+
+const empty: FormState = {
+  whatsapp_token: "",
+  whatsapp_phone_number_id: "",
+  smtp_host: "",
+  smtp_user: "",
+  smtp_pass: "",
+  admin_notify_email: "",
+  cloudinary_cloud_name: "",
+  cloudinary_api_key: "",
+  cloudinary_api_secret: "",
+};
+
+export function IntegrationsForm() {
+  const [form, setForm] = useState<FormState>(empty);
+  const [tokenHint, setTokenHint] = useState("");
+  const [passHint, setPassHint] = useState("");
+  const [cloudKeyHint, setCloudKeyHint] = useState("");
+  const [cloudSecretHint, setCloudSecretHint] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
+
+  useEffect(() => {
+    void fetch("/api/admin/integrations")
+      .then((response) => response.json())
+      .then((data: { settings?: Record<string, string | boolean> }) => {
+        const s = data.settings || {};
+        setForm({
+          whatsapp_token: "",
+          whatsapp_phone_number_id: String(s.whatsapp_phone_number_id || ""),
+          smtp_host: String(s.smtp_host || ""),
+          smtp_user: String(s.smtp_user || ""),
+          smtp_pass: "",
+          admin_notify_email: String(s.admin_notify_email || ""),
+          cloudinary_cloud_name: String(s.cloudinary_cloud_name || ""),
+          cloudinary_api_key: "",
+          cloudinary_api_secret: "",
+        });
+        setTokenHint(s.whatsapp_token_set ? String(s.whatsapp_token_hint || "saved") : "");
+        setPassHint(s.smtp_pass_set ? String(s.smtp_pass_hint || "saved") : "");
+        setCloudKeyHint(
+          s.cloudinary_api_key_set ? String(s.cloudinary_api_key_hint || "saved") : "",
+        );
+        setCloudSecretHint(
+          s.cloudinary_api_secret_set ? String(s.cloudinary_api_secret_hint || "saved") : "",
+        );
+      })
+      .catch(() => undefined);
+  }, []);
+
+  function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function requestSave(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setFieldError("");
+    if (form.admin_notify_email && !isEmail(form.admin_notify_email)) {
+      setFieldError("Enter a valid admin notify email");
+      return;
+    }
+    if (form.smtp_host && (!form.smtp_user || (!form.smtp_pass && !passHint))) {
+      setFieldError("SMTP host needs a username and password");
+      return;
+    }
+    if ((form.whatsapp_token || form.whatsapp_phone_number_id) && !form.whatsapp_phone_number_id) {
+      setFieldError("Phone number ID is required with WhatsApp");
+      return;
+    }
+    const cloudPartial =
+      form.cloudinary_cloud_name || form.cloudinary_api_key || form.cloudinary_api_secret;
+    if (
+      cloudPartial &&
+      (!form.cloudinary_cloud_name ||
+        (!form.cloudinary_api_key && !cloudKeyHint) ||
+        (!form.cloudinary_api_secret && !cloudSecretHint))
+    ) {
+      setFieldError("Cloudinary needs cloud name, API key, and API secret");
+      return;
+    }
+    setConfirmSave(true);
+  }
+
+  async function save() {
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const payload = {
+        ...form,
+        // Keep Zoho/Gmail "From" aligned with the mailbox username when set.
+        mail_from: form.smtp_user.trim() || undefined,
+        smtp_port: "587",
+      };
+      const response = await fetch("/api/admin/integrations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(data.error || "Could not save");
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        whatsapp_token: "",
+        smtp_pass: "",
+        cloudinary_api_key: "",
+        cloudinary_api_secret: "",
+      }));
+      if (form.whatsapp_token) setTokenHint("••••saved");
+      if (form.smtp_pass) setPassHint("••••saved");
+      if (form.cloudinary_api_key || cloudKeyHint) setCloudKeyHint("••••saved");
+      if (form.cloudinary_api_secret || cloudSecretHint) setCloudSecretHint("••••saved");
+      setMessage("Saved");
+    } catch {
+      setError("Could not save — check your connection and try again");
+    } finally {
+      setPending(false);
+      setConfirmSave(false);
+    }
+  }
+
+  return (
+    <>
+    <form onSubmit={requestSave} className="space-y-8 soft-page-in">
+      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold">WhatsApp</h2>
+        <p className="mt-1 text-sm text-zinc-500">
+          Auto-notifies the shop WhatsApp when an order is placed. Leave the token blank to keep the
+          saved one.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium sm:col-span-2">
+            Access token
+            <input
+              type="password"
+              autoComplete="off"
+              value={form.whatsapp_token}
+              onChange={(e) => setField("whatsapp_token", e.target.value)}
+              placeholder={tokenHint ? `Saved (${tokenHint})` : "Paste Meta token"}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block text-sm font-medium sm:col-span-2">
+            Phone number ID
+            <input
+              value={form.whatsapp_phone_number_id}
+              onChange={(e) => setField("whatsapp_phone_number_id", e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold">Email</h2>
+        <p className="mt-1 text-sm text-zinc-500">
+          Sends order emails to customers and new-order alerts to admin. Without this, emails stay
+          queued under Emails.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium sm:col-span-2">
+            SMTP host
+            <input
+              value={form.smtp_host}
+              onChange={(e) => setField("smtp_host", e.target.value)}
+              placeholder="smtp.example.com"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Username
+            <input
+              value={form.smtp_user}
+              onChange={(e) => setField("smtp_user", e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Password
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={form.smtp_pass}
+              onChange={(e) => setField("smtp_pass", e.target.value)}
+              placeholder={passHint ? `Saved (${passHint})` : "SMTP password"}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block text-sm font-medium sm:col-span-2">
+            Admin notify email
+            <input
+              type="email"
+              value={form.admin_notify_email}
+              onChange={(e) => setField("admin_notify_email", e.target.value)}
+              placeholder="Where new-order emails go"
+              className={fieldClass}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold">Cloudinary</h2>
+        <p className="mt-1 text-sm text-zinc-500">
+          Used when you pick logos or product images in admin. Leave API key or secret blank to keep
+          the saved values.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium">
+            Cloud name
+            <input
+              value={form.cloudinary_cloud_name}
+              onChange={(e) => setField("cloudinary_cloud_name", e.target.value)}
+              placeholder="your-cloud-name"
+              className={fieldClass}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            API key
+            <input
+              type="password"
+              autoComplete="off"
+              value={form.cloudinary_api_key}
+              onChange={(e) => setField("cloudinary_api_key", e.target.value)}
+              placeholder={cloudKeyHint ? `Saved (${cloudKeyHint})` : "Cloudinary API key"}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block text-sm font-medium sm:col-span-2">
+            API secret
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={form.cloudinary_api_secret}
+              onChange={(e) => setField("cloudinary_api_secret", e.target.value)}
+              placeholder={cloudSecretHint ? `Saved (${cloudSecretHint})` : "Cloudinary API secret"}
+              className={fieldClass}
+            />
+          </label>
+        </div>
+      </section>
+
+      {fieldError ? <p className={errorClass}>{fieldError}</p> : null}
+      {error ? <p className="text-sm font-medium text-red-600">{error}</p> : null}
+      {message ? <p className="text-sm font-medium text-emerald-700">{message}</p> : null}
+
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded-lg bg-[#c9fa49] px-4 py-2.5 text-sm font-semibold text-black soft-press disabled:opacity-60"
+      >
+        {pending ? "Saving…" : "Save integrations"}
+      </button>
+    </form>
+    <ConfirmDialog
+      open={confirmSave}
+      title="Save integration settings?"
+      body="These values control WhatsApp, email alerts, and Cloudinary image uploads."
+      confirmLabel="Save integrations"
+      pending={pending}
+      onCancel={() => {
+        if (!pending) setConfirmSave(false);
+      }}
+      onConfirm={() => void save()}
+    />
+    </>
+  );
+}

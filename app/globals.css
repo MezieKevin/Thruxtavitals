@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
 :root {
+  /* Guest page fills: white + bright brand green for surface bands. */
   --background: #ffffff;
+  --surface: #c9fa49;
   --foreground: #000000;
   --accent: #c9fa49;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);
@@ -44,10 +47,10 @@ main.flex-1 {
  * Lime fill only inside each character; black appears only as an outline
  * (text-shadow), not as the glyph fill.
  */
-@keyframes recent-order-line-enter {
+@keyframes recent-order-toast-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-10px);
   }
   to {
     opacity: 1;
@@ -55,25 +58,23 @@ main.flex-1 {
   }
 }
 
-.recent-order-line-enter {
-  animation: recent-order-line-enter 0.55s ease-out;
-}
-
-@keyframes recent-order-glow {
+@keyframes recent-order-toast-out {
   from {
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.12),
-      0 0 12px rgba(201, 250, 73, 0.35);
+    opacity: 1;
+    transform: translateY(0);
   }
   to {
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.18),
-      0 0 22px rgba(201, 250, 73, 0.55);
+    opacity: 0;
+    transform: translateY(-8px);
   }
 }
 
-.recent-order-attention {
-  animation: recent-order-glow 2.4s ease-in-out infinite alternate;
+.recent-order-toast-in {
+  animation: recent-order-toast-in 0.35s ease-out both;
+}
+
+.recent-order-toast-out {
+  animation: recent-order-toast-out 0.3s ease-in both;
 }
 
 .text-accent-outlined {
@@ -95,4 +96,307 @@ main.flex-1 {
     2px -2px 0 #000000,
     -2px 2px 0 #000000,
     -2px -2px 0 #000000;
+}
+
+@keyframes soft-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes soft-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes soft-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.soft-fade-in {
+  animation: soft-fade-in 0.28s ease-out both;
+}
+
+.soft-pop-in {
+  animation: soft-pop-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.soft-page-in {
+  animation: soft-page-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.soft-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.soft-reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.soft-lift {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.soft-lift:hover {
+  transform: translateY(-2px);
+}
+
+.soft-press {
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.soft-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Admin login brand panel */
+.admin-login-stage {
+  background:
+    radial-gradient(ellipse 80% 60% at 70% 20%, rgba(201, 250, 73, 0.18), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 10% 90%, rgba(201, 250, 73, 0.1), transparent 50%),
+    linear-gradient(160deg, #050505 0%, #0a0a0a 45%, #111827 100%);
+}
+
+.admin-login-aurora {
+  background:
+    linear-gradient(115deg, transparent 40%, rgba(201, 250, 73, 0.08) 50%, transparent 60%),
+    linear-gradient(250deg, transparent 30%, rgba(201, 250, 73, 0.05) 48%, transparent 65%);
+  animation: admin-aurora-shift 12s ease-in-out infinite alternate;
+}
+
+.admin-login-grid {
+  background-image:
+    linear-gradient(rgba(201, 250, 73, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 250, 73, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 90% 80% at 60% 40%, black 20%, transparent 75%);
+}
+
+.admin-shooting-star {
+  width: 90px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #c9fa49 35%, #ffffff);
+  box-shadow: 0 0 10px rgba(201, 250, 73, 0.75);
+  transform: rotate(-32deg);
+  opacity: 0;
+  animation-name: admin-shooting-star;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.admin-shooting-star--soft {
+  width: 70px;
+  opacity: 0;
+  filter: saturate(0.85);
+  box-shadow: 0 0 8px rgba(201, 250, 73, 0.45);
+}
+
+.admin-login-pulse {
+  animation: admin-glow-pulse 6s ease-in-out infinite;
+}
+
+.admin-login-pulse-slow {
+  animation: admin-glow-pulse 9s ease-in-out infinite reverse;
+}
+
+.admin-login-form-glow {
+  animation: admin-glow-pulse 7s ease-in-out infinite;
+}
+
+.admin-login-form-glow-slow {
+  animation: admin-glow-pulse 10s ease-in-out infinite reverse;
+}
+
+@keyframes admin-shooting-star {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.4);
+  }
+  8% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(220px, 140px, 0) rotate(-32deg) scaleX(1);
+  }
+}
+
+@keyframes admin-aurora-shift {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.05);
+  }
+}
+
+@keyframes admin-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes promo-celebrate-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(40px, 110vh, 0) rotate(520deg);
+  }
+}
+
+@keyframes promo-celebrate-banner-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.04);
+  }
+  35% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.98);
+  }
+}
+
+.promo-celebrate-confetti {
+  animation-name: promo-celebrate-fall;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.promo-celebrate-banner {
+  animation: promo-celebrate-banner-in 2.6s ease-out both;
+}
+
+@keyframes hero-media-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hero-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-media {
+  animation: hero-media-in 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy-in {
+  animation: hero-copy-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy-in:nth-child(1) {
+  animation-delay: 0.08s;
+}
+.hero-copy-in:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.hero-copy-in:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.hero-copy-in:nth-child(4) {
+  animation-delay: 0.32s;
+}
+.hero-copy-in:nth-child(5) {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soft-fade-in,
+  .soft-pop-in,
+  .soft-page-in,
+  .hero-media,
+  .hero-copy-in,
+  .recent-order-toast-in,
+  .recent-order-toast-out {
+    animation: none !important;
+  }
+
+  .soft-reveal,
+  .soft-reveal-in,
+  .soft-lift,
+  .soft-press {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .admin-shooting-star,
+  .admin-login-aurora,
+  .admin-login-pulse,
+  .admin-login-pulse-slow,
+  .admin-login-form-glow,
+  .admin-login-form-glow-slow,
+  .promo-celebrate-confetti,
+  .promo-celebrate-banner {
+    animation: none !important;
+  }
+
+  .admin-shooting-star {
+    opacity: 0.35;
+  }
 }

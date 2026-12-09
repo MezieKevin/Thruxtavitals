@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  passwordHash        String
+  totpSecret          String   @default("")
+  totpEnabled         Boolean  @default(false)
+  /** True until the default password is replaced on first login. */
+  mustChangePassword  Boolean  @default(true)
+  /** False until first-login password change + 2FA setup are done. */
+  onboardingComplete  Boolean  @default(false)
+  createdAt           DateTime @default(now())
+}
+
+model Category {
+  id          String    @id
+  label       String
+  description String    @default("")
+  icon        String    @default("leaf")
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  slug        String  @id
+  name        String
+  subtitle    String
+  brand       String  @default("")
+  image          String
+  imageAlt       String
+  lifestyleImage String  @default("")
+  specsJson      String
+  benefitsJson String
+  tagline     String
+  detailIntro String
+  priceNgn    Int
+  /** Original / list price. When greater than priceNgn, product is on promotion. */
+  compareAtNgn Int    @default(0)
+  /** Optional badge text, e.g. "20% OFF". Auto-filled from % when empty. */
+  promoLabel  String  @default("")
+  stockQty    Int     @default(1)
+  available   Boolean @default(true)
+  stockNote   String  @default("")
+  status      String  @default("published")
+  /** When true, product appears in the homepage bestsellers section. */
+  showOnHome  Boolean @default(true)
+  /** Optional selectable variants: [{ key, label, options[] }] e.g. mg / color / size. */
+  variantsJson String @default("[]")
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+}
+
+model SiteCopy {
+  key   String @id
+  value String
+}
+
+model AppSetting {
+  key   String @id
+  value String
+}
+
+model Review {
+  id           String   @id
+  productSlug  String
+  author       String
+  initials     String
+  rating       Int      @default(5)
+  relativeTime String
+  body         String
+  helpful      Int      @default(0)
+  status       String   @default("published")
+  createdAt    DateTime @default(now())
+}
+
+model Order {
+  id            String         @id @default(cuid())
+  orderNumber   String         @unique
+  status        String         @default("new")
+  firstName     String
+  lastName      String
+  phone         String
+  email         String
+  state         String
+  lga           String
+  town          String
+  busStop       String
+  street        String
+  shipDifferent Boolean        @default(false)
+  altAddress    String         @default("")
+  orderNotes    String         @default("")
+  totalNgn      Int
+  whatsappText  String         @default("")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  lines         OrderLine[]
+  emails        EmailMessage[]
+}
+
+model OrderLine {
+  id           String @id @default(cuid())
+  orderId      String
+  order        Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productSlug  String
+  name         String
+  qty          Int
+  lineTotalNgn Int
+}
+
+model Cart {
+  id         String     @id @default(cuid())
+  token      String     @unique
+  phone      String     @default("")
+  email      String     @default("")
+  status     String     @default("open")
+  remindedAt DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  lines      CartLine[]
+}
+
+model CartLine {
+  id          String @id @default(cuid())
+  cartId      String
+  cart        Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productSlug String
+  qty         Int
+  @@unique([cartId, productSlug])
+}
+
+model EmailMessage {
+  id              String    @id @default(cuid())
+  orderId         String?
+  order           Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /** order_customer | order_admin | order_status | cart_remind | broadcast */
+  kind            String    @default("")
+  to              String
+  subject         String
+  body            String
+  html            String    @default("")
+  listUnsubscribe String    @default("")
+  status          String    @default("queued")
+  error           String    @default("")
+  createdAt       DateTime  @default(now())
+  sentAt          DateTime?
+}
+
+/** Stable unsubscribe link tokens (created when a marketing email is sent). */
+model MarketingUnsubscribeToken {
+  email     String   @id
+  token     String   @unique
+  createdAt DateTime @default(now())
+}
+
+/** Emails that opted out of marketing / broadcast messages. */
+model MarketingOptOut {
+  email     String   @id
+  token     String   @unique
+  createdAt DateTime @default(now())
+}
+
+/** Persistent sliding-window rate limit hits (survives process restart). */
+model RateLimitBucket {
+  key       String   @id
+  hitsJson  String   @default("[]")
+  updatedAt DateTime @updatedAt
+}
+
+/** Replay-safe responses for order (and similar) POSTs. */
+model IdempotencyKey {
+  key          String   @id
+  statusCode   Int
+  responseJson String
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+}
+
+/** Admin / security-sensitive action log. */
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  meta      String   @default("{}")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+}

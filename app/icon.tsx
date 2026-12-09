@@ -1,12 +1,10 @@
 import { ImageResponse } from "next/og";
+import { BRAND_LIME } from "@/lib/brand";
 
-/** Required for `output: "export"` — icon is generated at build time. */
-export const dynamic = "force-static";
-
-/** High-res source; browsers scale down for the tab. */
-export const size = { width: 512, height: 512 };
+export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
+/** Favicon: vitality pulse mark on black. */
 export default function Icon() {
   return new ImageResponse(
     (
@@ -17,19 +15,16 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#000000",
-          color: "#ffffff",
-          fontSize: 52,
-          fontWeight: 700,
-          letterSpacing: "-0.03em",
-          fontFamily:
-            'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-          textAlign: "center",
-          padding: "0 36px",
-          lineHeight: 1.1,
+          background: "#050505",
+          borderRadius: 14,
         }}
       >
-        Thruxta Vitals
+        <svg width="44" height="44" viewBox="0 0 48 48" fill="none">
+          <path
+            d="M3 24h9l3.2-9.5 3.6 19 3.1-12.2L25 24h4.5L22.2 6.5 39 27.2h-6.2L36.5 41 24.8 25.8H3z"
+            fill={BRAND_LIME}
+          />
+        </svg>
       </div>
     ),
     { ...size },
