@@ -15,13 +15,13 @@ export async function SiteHeader() {
         <nav className="flex items-center gap-3 text-sm font-medium sm:gap-6">
           <Link
             href="/"
-            className="rounded-full px-4 py-2 text-black/80 transition-colors duration-200 hover:bg-[#c9fa49] hover:text-black"
+            className="rounded-full px-4 py-2 text-black/80 transition-colors duration-200 hover:bg-accent hover:text-black"
           >
             Home
           </Link>
           <Link
             href="/shop"
-            className="rounded-full bg-black px-4 py-2 text-white transition-colors duration-200 hover:bg-[#c9fa49] hover:text-black"
+            className="rounded-full bg-black px-4 py-2 text-white transition-colors duration-200 hover:bg-accent hover:text-black"
           >
             Shop
           </Link>

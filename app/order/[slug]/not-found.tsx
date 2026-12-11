@@ -13,7 +13,7 @@ export default function ProductNotFound() {
         </p>
         <Link
           href="/shop"
-          className="mt-8 rounded-full bg-[#c9fa49] px-8 py-3 text-sm font-semibold text-black hover:brightness-95"
+          className="mt-8 rounded-full bg-accent px-8 py-3 text-sm font-semibold text-black hover:brightness-95"
         >
           Back to shop
         </Link>

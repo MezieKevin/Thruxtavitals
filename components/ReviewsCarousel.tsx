@@ -133,7 +133,7 @@ export function ReviewsCarousel({
         type="button"
         onClick={scrollBack}
         disabled={!canScrollLeft && !canScrollRight}
-        className="absolute left-0 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/95 text-lg font-medium text-black transition hover:bg-[#c9fa49] disabled:pointer-events-none disabled:opacity-30 sm:left-1"
+        className="absolute left-0 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/95 text-lg font-medium text-black transition hover:bg-accent disabled:pointer-events-none disabled:opacity-30 sm:left-1"
         aria-label="Scroll reviews left"
       >
         ‹
@@ -142,7 +142,7 @@ export function ReviewsCarousel({
         type="button"
         onClick={scrollForward}
         disabled={!canScrollLeft && !canScrollRight}
-        className="absolute right-0 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/95 text-lg font-medium text-black transition hover:bg-[#c9fa49] disabled:pointer-events-none disabled:opacity-30 sm:right-1"
+        className="absolute right-0 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/95 text-lg font-medium text-black transition hover:bg-accent disabled:pointer-events-none disabled:opacity-30 sm:right-1"
         aria-label="Scroll reviews right"
       >
         ›
@@ -160,13 +160,13 @@ export function ReviewsCarousel({
               key={r.id}
               data-cms-hint={cms ? `/admin/reviews/${r.id}` : undefined}
               style={cardWidth > 0 ? { width: cardWidth } : undefined}
-              className="flex w-full shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition duration-300 hover:border-[#c9fa49]/40 sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]"
+              className="flex w-full shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition duration-300 hover:border-accent/40 sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]"
             >
-              <div className="h-1 w-full bg-[#c9fa49]" aria-hidden />
+              <div className="h-1 w-full bg-accent" aria-hidden />
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <div className="flex items-start gap-3">
                   <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-[#c9fa49] ring-2 ring-[#c9fa49]/30"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-accent ring-2 ring-accent/30"
                     aria-hidden
                   >
                     {r.initials}

@@ -40,7 +40,7 @@ export async function BrandLockup({
   const { lead, accent } = brandParts(copy.brandName);
   return (
     <span className={`inline-flex items-center gap-2 ${className ?? ""}`} {...mark}>
-      <VitalityIcon className="h-6 w-6 shrink-0 text-[#c9fa49]" />
+      <VitalityIcon className="h-6 w-6 shrink-0 text-accent" />
       <span>
         {lead}
         {accent ? <span className={accentClassName}>{lead ? ` ${accent}` : accent}</span> : null}

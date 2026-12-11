@@ -15,7 +15,7 @@ type Props = {
 export function BrandMark({
   variant = "lockup",
   className = "",
-  iconClassName = "h-7 w-7 text-[#c9fa49]",
+  iconClassName = "h-7 w-7 text-accent",
   logoClassName = "h-9 w-auto",
   invert = false,
   alt = BRAND_NAME,

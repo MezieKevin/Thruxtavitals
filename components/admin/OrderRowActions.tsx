@@ -4,14 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CallConfirmButton } from "@/components/CallConfirmButton";
 import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
-import { customerOutreachWhatsAppMessage, toWaNumber, waMeUrl } from "@/lib/orders";
-
-const ACTIONS = [
-  { status: "confirmed", label: "Confirmed" },
-  { status: "out_for_delivery", label: "Shipped" },
-  { status: "delivered", label: "Delivered" },
-  { status: "cancelled", label: "Cancel" },
-] as const;
+import {
+  customerOutreachWhatsAppMessage,
+  isOrderStatusActionLocked,
+  ORDER_STATUS_ACTIONS,
+  toWaNumber,
+  waMeUrl,
+} from "@/lib/orders";
 
 export function OrderRowActions({
   orderId,
@@ -68,10 +67,42 @@ export function OrderRowActions({
     setPending(false);
   }
 
+  function emailResultMessage(data: {
+    error?: string;
+    email?: { status?: string; error?: string } | null;
+  }): { ok: boolean; message: string } {
+    if (!data.email) {
+      return {
+        ok: true,
+        message: email.trim()
+          ? "Status saved."
+          : "Status saved. No customer email on this order, so nothing was sent.",
+      };
+    }
+    const statusText = data.email.status ?? "queued";
+    if (statusText === "sent") {
+      return { ok: true, message: "Status saved and email sent to the customer." };
+    }
+    if (statusText === "failed") {
+      return {
+        ok: false,
+        message: data.email.error || data.error || "Status saved, but the email failed.",
+      };
+    }
+    return {
+      ok: true,
+      message: data.email.error
+        ? `Status saved. Email queued: ${data.email.error}`
+        : "Status saved. Email queued for delivery.",
+    };
+  }
+
   async function confirmStatus() {
     if (!pendingStatus || pendingStatus === current || pending || statusResult) return;
+    if (isOrderStatusActionLocked(current, pendingStatus)) return;
     setPending(true);
     setError("");
+    setNote("");
     setStatusResult(null);
     try {
       const response = await fetch(`/api/admin/orders/${orderId}`, {
@@ -79,15 +110,19 @@ export function OrderRowActions({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: pendingStatus }),
       });
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        email?: { status?: string; error?: string } | null;
+      };
       if (!response.ok) {
         const detail = data.error || "Could not update the order";
         setError(detail);
         setStatusResult({ ok: false, message: detail });
         return;
       }
-      const label = ACTIONS.find((a) => a.status === pendingStatus)?.label ?? pendingStatus;
-      setStatusResult({ ok: true, message: `Order marked as ${label}.` });
+      const result = emailResultMessage(data);
+      setNote(result.message);
+      setStatusResult(result);
     } catch (err) {
       const detail = err instanceof Error ? err.message : "Could not update the order";
       setError(detail);
@@ -127,7 +162,7 @@ export function OrderRowActions({
             ? data.email?.error || data.error || "Email failed"
             : data.email?.error
               ? `Email queued: ${data.email.error}`
-              : "Email queued — add SMTP in Account to send.";
+              : "Email queued — check Integrations / Outbox.";
       const ok = statusText !== "failed";
       setNote(detail);
       setEmailResult({ ok, message: detail });
@@ -141,33 +176,44 @@ export function OrderRowActions({
     }
   }
 
-  const nextAction = ACTIONS.find((action) => action.status === pendingStatus);
+  const nextAction = ORDER_STATUS_ACTIONS.find((action) => action.status === pendingStatus);
   const cancelConfirm = pendingStatus === "cancelled";
 
   return (
     <>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {ACTIONS.map((action) => {
+          {ORDER_STATUS_ACTIONS.map((action) => {
             const active = current === action.status;
+            const locked = isOrderStatusActionLocked(current, action.status);
             const isCancel = action.status === "cancelled";
             return (
               <button
                 key={action.status}
                 type="button"
-                disabled={pending || active}
+                disabled={pending || locked}
                 onClick={() => {
+                  if (locked) return;
                   setStatusResult(null);
                   setPendingStatus(action.status);
                 }}
+                title={
+                  locked && !active
+                    ? "This status no longer applies for this order"
+                    : active
+                      ? "Current status"
+                      : undefined
+                }
                 className={`rounded-md px-2.5 py-1.5 text-xs font-semibold soft-press ${
                   active
                     ? isCancel
-                      ? "bg-zinc-200 text-zinc-700"
-                      : "bg-[#c9fa49] text-black"
-                    : isCancel
-                      ? "border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50"
-                      : "border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
+                      ? "cursor-default bg-zinc-300 text-zinc-700"
+                      : "cursor-default bg-accent text-black"
+                    : locked
+                      ? "cursor-not-allowed border border-zinc-200 bg-zinc-100 text-zinc-400"
+                      : isCancel
+                        ? "border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        : "border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
                 }`}
               >
                 {action.label}
@@ -181,7 +227,7 @@ export function OrderRowActions({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-[#c9fa49] hover:bg-[#c9fa49]/40"
+              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-accent hover:bg-accent/40"
             >
               WhatsApp
             </a>
@@ -211,8 +257,8 @@ export function OrderRowActions({
         title={cancelConfirm ? "Cancel this order?" : "Update order status?"}
         body={
           cancelConfirm
-            ? "Stock for these items will be returned to inventory."
-            : `Mark this order as ${nextAction?.label ?? "updated"}?`
+            ? "Stock for these items will be returned to inventory. The customer will get a status email if one is on the order."
+            : `Mark this order as ${nextAction?.label ?? "updated"}? The customer will get a status email if one is on the order.`
         }
         confirmLabel={cancelConfirm ? "Cancel order" : "Update status"}
         tone={cancelConfirm ? "danger" : "default"}
@@ -224,7 +270,7 @@ export function OrderRowActions({
       <ConfirmDialog
         open={confirmEmail}
         title="Email this customer?"
-        body={`Sends a branded order update for ${orderNumber} to ${email} through SMTP.`}
+        body={`Sends a branded order update for ${orderNumber} to ${email}.`}
         confirmLabel="Send email"
         pending={pending}
         result={emailResult}

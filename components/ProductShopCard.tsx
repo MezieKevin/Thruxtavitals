@@ -56,7 +56,7 @@ export function ProductShopCard({
       <Link
         href={href}
         data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}
-        className={`group relative bg-[#c9fa49]/10 ${carousel ? "aspect-[4/3]" : "aspect-[5/4]"}`}
+        className={`group relative bg-accent/10 ${carousel ? "aspect-[4/3]" : "aspect-[5/4]"}`}
       >
         <span
           className={`absolute left-3 top-3 z-10 rounded-full font-bold uppercase tracking-wide text-white sm:left-4 sm:top-4 ${
@@ -69,7 +69,7 @@ export function ProductShopCard({
         </span>
         {pricing.onSale ? (
           <span
-            className={`absolute right-3 top-3 z-10 rounded-full border border-black bg-[#c9fa49] font-bold uppercase tracking-wide text-black sm:right-4 sm:top-4 ${
+            className={`absolute right-3 top-3 z-10 rounded-full border border-black bg-accent font-bold uppercase tracking-wide text-black sm:right-4 sm:top-4 ${
               carousel ? "px-2 py-0.5 text-[9px] sm:text-[10px]" : "px-2.5 py-1 text-[10px]"
             }`}
           >
@@ -121,8 +121,8 @@ export function ProductShopCard({
             Out of stock
           </p>
         ) : typeof product.stockQty === "number" ? (
-          <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-black/15 bg-[#c9fa49]/35 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-black">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#c9fa49] ring-1 ring-black/40" aria-hidden />
+          <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-black/15 bg-accent/35 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-black">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent ring-1 ring-black/40" aria-hidden />
             {product.stockQty} in stock
           </p>
         ) : null}

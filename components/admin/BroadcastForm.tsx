@@ -6,10 +6,10 @@ import { SiteSelect } from "@/components/SiteSelect";
 import { firstError, isEmail, minLength, required } from "@/lib/validate";
 
 const fieldClass =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black outline-none ring-[#c9fa49] focus:ring-2";
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black outline-none ring-accent focus:ring-2";
 const errorClass = "mt-1 text-xs font-medium text-red-600";
 const selectClass =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black outline-none ring-[#c9fa49] focus:ring-2";
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black outline-none ring-accent focus:ring-2";
 
 type Audience = "all" | "customer" | "email";
 
@@ -268,7 +268,7 @@ export function BroadcastForm({ customers }: { customers: BroadcastCustomer[] })
                             setErrors((current) => ({ ...current, recipient: undefined }));
                           }}
                           className={`block w-full px-3 py-2 text-left ${
-                            active ? "bg-[#c9fa49] font-medium" : "hover:bg-[#c9fa49]/40"
+                            active ? "bg-accent font-medium" : "hover:bg-accent/40"
                           }`}
                         >
                           <span className="block text-black">

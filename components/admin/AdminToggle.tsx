@@ -26,7 +26,7 @@ export function AdminToggle({
           aria-checked={checked}
           onClick={() => onChange(!checked)}
           className={`relative h-8 w-14 shrink-0 rounded-full transition soft-press ${
-            checked ? "bg-[#c9fa49]" : "bg-zinc-300"
+            checked ? "bg-accent" : "bg-zinc-300"
           }`}
         >
           <span

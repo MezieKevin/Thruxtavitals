@@ -32,6 +32,38 @@ export function statusLabel(status: string): string {
   }
 }
 
+/** Forward-only fulfillment steps shown on the order list action bar. */
+export const ORDER_STATUS_ACTIONS = [
+  { status: "confirmed", label: "Confirmed" },
+  { status: "out_for_delivery", label: "Shipped" },
+  { status: "delivered", label: "Delivered" },
+  { status: "cancelled", label: "Cancel" },
+] as const;
+
+const FLOW_RANK: Record<string, number> = {
+  new: 0,
+  confirmed: 1,
+  out_for_delivery: 2,
+  delivered: 3,
+  cancelled: 4,
+};
+
+/**
+ * Past / terminal statuses stay locked (forward-only).
+ * Example: after Delivered, Confirmed + Shipped + Delivered are greyed;
+ * after Cancelled, every action is locked.
+ */
+export function isOrderStatusActionLocked(currentStatus: string, actionStatus: string): boolean {
+  if (currentStatus === actionStatus) return true;
+  if (currentStatus === "cancelled") return true;
+  if (actionStatus === "cancelled") {
+    return currentStatus === "delivered";
+  }
+  const currentRank = FLOW_RANK[currentStatus] ?? 0;
+  const actionRank = FLOW_RANK[actionStatus] ?? 0;
+  return actionRank <= currentRank;
+}
+
 export function toWaNumber(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   if (digits.startsWith("234")) return digits;

@@ -42,7 +42,7 @@ function StarRatingInput({
             key={n}
             type="button"
             aria-label={`Set rating to ${n} out of 5 stars`}
-            className={`rounded px-0.5 text-3xl leading-none transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#c9fa49] ${
+            className={`rounded px-0.5 text-3xl leading-none transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-accent ${
               selected ? "text-[#d4af37]" : "text-black/20"
             }`}
             onClick={() => onChange(n)}
@@ -157,7 +157,7 @@ function AddReviewModal({
   if (!open) return null;
 
   const inputClass =
-    "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-[#c9fa49] focus:ring-2";
+    "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-accent focus:ring-2";
   const lockedProduct = Boolean(productSlug);
 
   return (
@@ -207,7 +207,7 @@ function AddReviewModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full rounded-full bg-[#c9fa49] py-3 text-sm font-semibold text-black soft-press hover:brightness-95"
+                className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black soft-press hover:brightness-95"
               >
                 Done
               </button>
@@ -298,7 +298,7 @@ function AddReviewModal({
                 type="button"
                 disabled={pending || !captchaToken}
                 onClick={() => void submit()}
-                className="w-full rounded-full bg-[#c9fa49] py-3 text-sm font-semibold text-black soft-press hover:brightness-95 disabled:opacity-60"
+                className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black soft-press hover:brightness-95 disabled:opacity-60"
               >
                 {pending ? "Sending…" : "Submit review"}
               </button>

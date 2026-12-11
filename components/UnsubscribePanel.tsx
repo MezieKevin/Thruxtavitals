@@ -41,7 +41,7 @@ export function UnsubscribePanel({
           <span className="font-semibold text-black">{email}</span> is unsubscribed from Thruxta Vitals
           marketing emails. You’ll still get order updates if you shop with us.
         </p>
-        <p className="mt-4 inline-block rounded-full bg-[#c9fa49] px-3 py-1 text-xs font-semibold text-black">
+        <p className="mt-4 inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold text-black">
           Unsubscribed
         </p>
       </div>

@@ -47,7 +47,7 @@ export async function FeaturedShopSection({
             {showViewAll ? (
               <Link
                 href="/shop"
-                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border-2 border-[#c9fa49] px-5 py-2.5 text-sm font-semibold text-[#c9fa49] transition hover:bg-[#c9fa49]/15"
+                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border-2 border-accent px-5 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent/15"
               >
                 <CmsText id="bestsellersCta" />
                 <span aria-hidden className="text-base leading-none">

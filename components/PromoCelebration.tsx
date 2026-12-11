@@ -26,7 +26,7 @@ export function PromoCelebration({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[90] overflow-hidden" aria-hidden>
-      <div className="promo-celebrate-banner absolute left-1/2 top-20 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-black bg-[#c9fa49] px-4 py-2 text-sm font-bold uppercase tracking-wide text-black shadow-lg">
+      <div className="promo-celebrate-banner absolute left-1/2 top-20 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-black bg-accent px-4 py-2 text-sm font-bold uppercase tracking-wide text-black shadow-lg">
         <VitalityIcon className="h-4 w-4" />
         {label || "On sale"}
       </div>
@@ -38,7 +38,7 @@ export function PromoCelebration({
         return (
           <span
             key={i}
-            className="promo-celebrate-confetti absolute top-[-12px] rounded-sm bg-[#c9fa49]"
+            className="promo-celebrate-confetti absolute top-[-12px] rounded-sm bg-accent"
             style={{
               left: `${left}%`,
               width: size,

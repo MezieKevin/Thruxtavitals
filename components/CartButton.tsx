@@ -71,11 +71,11 @@ export function CartButton({ waNumber }: { waNumber: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative rounded-full border border-black/15 px-3 py-2 text-sm font-semibold text-black transition-colors duration-200 hover:border-[#c9fa49] hover:bg-[#c9fa49] hover:text-black"
+        className="relative rounded-full border border-black/15 px-3 py-2 text-sm font-semibold text-black transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-black"
       >
         Cart
         {cart.count > 0 ? (
-          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-[#c9fa49] px-1.5 text-xs text-black">
+          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-accent px-1.5 text-xs text-black">
             {cart.count}
           </span>
         ) : null}
@@ -119,8 +119,8 @@ export function CartButton({ waNumber }: { waNumber: string }) {
                                 Out of stock
                               </p>
                             ) : (
-                              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#c9fa49]/35 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-black">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#c9fa49] ring-1 ring-black/40" aria-hidden />
+                              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-accent/35 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-black">
+                                <span className="h-1.5 w-1.5 rounded-full bg-accent ring-1 ring-black/40" aria-hidden />
                                 {item.stockQty} in stock
                               </p>
                             )}

@@ -151,7 +151,7 @@ export default async function ProductOrderPage({ params }: Props) {
                 />
               </div>
               {product.lifestyleImage ? (
-                <div className="relative hidden aspect-[3/2] overflow-hidden rounded-2xl border-2 border-black bg-[#c9fa49] lg:block">
+                <div className="relative hidden aspect-[3/2] overflow-hidden rounded-2xl border-2 border-black bg-accent lg:block">
                   <SiteImage
                     src={product.lifestyleImage}
                     alt={`${product.name} lifestyle`}
@@ -180,8 +180,8 @@ export default async function ProductOrderPage({ params }: Props) {
 
               <ProductPrice product={product} size="lg" className="mt-5" />
               {product.available && product.stockQty > 0 ? (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#c9fa49]/35 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-black">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#c9fa49] ring-1 ring-black/40" aria-hidden />
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-accent/35 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-black">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent ring-1 ring-black/40" aria-hidden />
                   {product.stockQty} in stock
                 </p>
               ) : (
@@ -288,7 +288,7 @@ export default async function ProductOrderPage({ params }: Props) {
           </div>
 
           {product.lifestyleImage ? (
-            <div className="relative mt-10 aspect-[3/2] overflow-hidden rounded-2xl border-2 border-black bg-[#c9fa49] lg:hidden">
+            <div className="relative mt-10 aspect-[3/2] overflow-hidden rounded-2xl border-2 border-black bg-accent lg:hidden">
               <SiteImage
                 src={product.lifestyleImage}
                 alt={`${product.name} lifestyle`}

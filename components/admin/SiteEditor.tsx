@@ -285,7 +285,7 @@ export function SiteEditor({ initial }: { initial: SiteCopy }) {
         <div className="mb-3 flex flex-wrap items-center gap-3">
           {editing ? (
             <>
-              <span className="rounded-full bg-[#c9fa49]/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-800">
+              <span className="rounded-full bg-accent/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-800">
                 Editor mode
               </span>
               <button

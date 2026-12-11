@@ -31,15 +31,15 @@ export function ClosingPitchSection() {
           {REASONS.map((reason) => (
             <li
               key={reason.title}
-              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/80 p-5 shadow-[0_20px_40px_rgba(0,0,0,0.35)] transition duration-300 hover:-translate-y-0.5 hover:border-[#c9fa49]/45 hover:bg-zinc-900"
+              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/80 p-5 shadow-[0_20px_40px_rgba(0,0,0,0.35)] transition duration-300 hover:-translate-y-0.5 hover:border-accent/45 hover:bg-zinc-900"
             >
               <span
-                className="absolute inset-y-0 left-0 w-1 bg-[#c9fa49] transition group-hover:w-1.5"
+                className="absolute inset-y-0 left-0 w-1 bg-accent transition group-hover:w-1.5"
                 aria-hidden
               />
               <div className="pl-3">
                 <span
-                  className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#c9fa49]/35 bg-[#c9fa49]/10 text-sm font-bold text-[#c9fa49]"
+                  className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent/35 bg-accent/10 text-sm font-bold text-accent"
                   aria-hidden
                 >
                   →

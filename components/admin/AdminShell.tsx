@@ -185,12 +185,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             href={link.href}
             onClick={closeSidebarOnNavigate}
             className={`rounded-lg px-3 py-2.5 soft-press ${
-              active ? "bg-[#c9fa49] text-black" : "text-zinc-300 hover:bg-white/5 hover:text-white"
+              active ? "bg-accent text-black" : "text-zinc-300 hover:bg-white/5 hover:text-white"
             }`}
           >
             <span className="flex items-center gap-2 text-sm font-semibold">
               <VitalityIcon
-                className={`h-3.5 w-3.5 shrink-0 ${active ? "text-black" : "text-[#c9fa49]"}`}
+                className={`h-3.5 w-3.5 shrink-0 ${active ? "text-black" : "text-accent"}`}
               />
               {link.label}
             </span>
@@ -232,7 +232,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="px-5 py-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-zinc-300">
-            <VitalityIcon className="h-4 w-4 text-[#c9fa49]" />
+            <VitalityIcon className="h-4 w-4 text-accent" />
             Admin desk
           </p>
         </div>
@@ -267,7 +267,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           ) : null}
           <BrandMark
             variant="lockup"
-            iconClassName="h-5 w-5 text-[#c9fa49]"
+            iconClassName="h-5 w-5 text-accent"
             className="text-zinc-800"
           />
         </header>

@@ -301,7 +301,7 @@ export function CmsBridge() {
           cursor: pointer;
         }
         .cms-focus-flash {
-          outline: 2px solid #c9fa49 !important;
+          outline: 2px solid var(--accent) !important;
           outline-offset: 4px !important;
           box-shadow: 0 0 0 6px rgba(201, 250, 73, 0.35);
           transition: box-shadow 0.2s ease, outline-color 0.2s ease;
@@ -334,7 +334,7 @@ export function CmsBridge() {
               <button
                 type="button"
                 onClick={() => enterEditing()}
-                className="rounded-full bg-[#c9fa49] px-4 py-2 text-sm font-semibold text-black soft-press"
+                className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-black soft-press"
               >
                 Edit site
               </button>
@@ -388,14 +388,14 @@ export function CmsBridge() {
               maxLength={copyFieldMax(active)}
               rows={4}
               onChange={(event) => setValue(clampText(event.target.value, copyFieldMax(active)))}
-              className="mt-2 w-full rounded-lg border border-black/20 px-3 py-2 text-sm outline-none ring-[#c9fa49] focus:ring-2"
+              className="mt-2 w-full rounded-lg border border-black/20 px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
             />
           ) : (
             <input
               value={value}
               maxLength={copyFieldMax(active)}
               onChange={(event) => setValue(clampText(event.target.value, copyFieldMax(active)))}
-              className="mt-2 w-full rounded-lg border border-black/20 px-3 py-2 text-sm outline-none ring-[#c9fa49] focus:ring-2"
+              className="mt-2 w-full rounded-lg border border-black/20 px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
             />
           )}
           {!isImageCopy(active) ? <FieldCharCount value={value} max={copyFieldMax(active)} /> : null}
@@ -403,7 +403,7 @@ export function CmsBridge() {
             <button
               type="submit"
               disabled={pending}
-              className="rounded-full bg-[#c9fa49] px-4 py-2 text-sm font-semibold text-black disabled:opacity-60"
+              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-black disabled:opacity-60"
             >
               {pending ? "Saving…" : "Save"}
             </button>

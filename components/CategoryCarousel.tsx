@@ -39,7 +39,7 @@ function CategoryIcon({ name }: { name: ShopCategoryIcon }) {
         d="M19.2 15.2c1.5-.5 3.1-.7 4.8-.7s3.3.2 4.8.7c1.8.6 3 2.3 3 4.2v5.2c0 .7-.6 1.3-1.3 1.3h-.6l1.2 13.1c.1.9-.6 1.7-1.5 1.7h-2.2c-.8 0-1.4-.6-1.5-1.3L25 27.4l-.9 11.3c-.1.7-.7 1.3-1.5 1.3h-2.2c-.9 0-1.6-.8-1.5-1.7l1.2-13.1h-.6c-.7 0-1.3-.6-1.3-1.3v-5.2c0-1.9 1.2-3.6 3-4.2Z"
       />
       <path
-        fill="#c9fa49"
+        fill="var(--accent)"
         stroke="#111"
         strokeWidth="1.4"
         strokeLinejoin="round"
@@ -50,7 +50,7 @@ function CategoryIcon({ name }: { name: ShopCategoryIcon }) {
         d="M8.6 19.4c1.1-1.8 3.2-2.6 5.1-1.9.5.2.8.7.6 1.2l-.8 2.2c-.2.5-.7.8-1.2.6-1.3-.5-2.5.1-3.1 1.1-.3.5-.9.6-1.3.3-.5-.3-.6-.9-.3-1.4.3-.7.6-1.4 1-2.1Z"
       />
       <path
-        fill="#c9fa49"
+        fill="var(--accent)"
         stroke="#111"
         strokeWidth="1.4"
         strokeLinejoin="round"
@@ -113,8 +113,8 @@ export function CategoryCarousel({
               onClick={() => onCategorySelect(c.id)}
               className={`flex min-w-[220px] shrink-0 snap-start items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-md transition hover:shadow-lg ${
                 selected
-                  ? "border-[#c9fa49] ring-2 ring-[#c9fa49]/40"
-                  : "border-black/10 hover:border-[#c9fa49]/60"
+                  ? "border-accent ring-2 ring-accent/40"
+                  : "border-black/10 hover:border-accent/60"
               }`}
             >
               <CategoryIcon name={c.icon} />

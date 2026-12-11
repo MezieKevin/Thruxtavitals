@@ -75,11 +75,11 @@ export function ConfirmDialog({
         className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-black text-white shadow-2xl soft-pop-in"
       >
         <div
-          className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#c9fa49]/20 blur-3xl"
+          className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-accent/20 blur-3xl"
           aria-hidden
         />
         <div className="relative p-6 sm:p-7">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c9fa49]">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
             <VitalityIcon className="h-4 w-4" />
             Thruxta Vitals
           </p>
@@ -94,7 +94,7 @@ export function ConfirmDialog({
               <button
                 type="button"
                 onClick={onCancel}
-                className="rounded-full bg-[#c9fa49] px-5 py-2.5 text-sm font-semibold text-black soft-press transition hover:brightness-95"
+                className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-black soft-press transition hover:brightness-95"
               >
                 Close
               </button>
@@ -115,7 +115,7 @@ export function ConfirmDialog({
                   className={`rounded-full px-5 py-2.5 text-sm font-semibold soft-press transition disabled:opacity-60 ${
                     tone === "danger"
                       ? "bg-red-500 text-white hover:bg-red-400"
-                      : "bg-[#c9fa49] text-black hover:brightness-95"
+                      : "bg-accent text-black hover:brightness-95"
                   }`}
                 >
                   {pending ? "Working…" : confirmLabel}

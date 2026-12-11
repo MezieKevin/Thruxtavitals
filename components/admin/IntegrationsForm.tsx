@@ -441,7 +441,7 @@ export function IntegrationsForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-[#c9fa49] px-4 py-2.5 text-sm font-semibold text-black soft-press disabled:opacity-60"
+        className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black soft-press disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save integrations"}
       </button>

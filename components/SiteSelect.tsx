@@ -11,7 +11,7 @@ export function SiteSelect({
   options,
   placeholder,
   disabled = false,
-  className = "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-[#c9fa49] focus:ring-2",
+  className = "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-accent focus:ring-2",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -119,7 +119,7 @@ export function SiteSelect({
                       buttonRef.current?.focus();
                     }}
                     className={`block w-full px-3 py-2 text-left ${
-                      active ? "bg-[#c9fa49] font-medium" : "hover:bg-[#c9fa49]/40"
+                      active ? "bg-accent font-medium" : "hover:bg-accent/40"
                     } ${item.value === "" ? "text-black/45" : ""}`}
                   >
                     {item.label}
@@ -148,7 +148,7 @@ export function SiteSelect({
         <span className={selected && selected.value !== "" ? "truncate" : "truncate text-black/45"}>
           {selected?.label || placeholder || "Select"}
         </span>
-        <span className={`inline-flex shrink-0 text-[#c9fa49] ${open ? "rotate-180" : ""}`}>
+        <span className={`inline-flex shrink-0 text-accent ${open ? "rotate-180" : ""}`}>
           <svg viewBox="0 0 20 20" aria-hidden className="h-4 w-4">
             <path
               d="M5.5 7.5 10 12l4.5-4.5"

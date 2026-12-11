@@ -22,7 +22,7 @@ export function ProductPrice({
             {view.compareLabel}
           </span>
           <span className={`text-black ${priceClass}`}>{view.priceLabel}</span>
-          <span className="inline-flex items-center rounded-full border border-black bg-[#c9fa49] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">
+          <span className="inline-flex items-center rounded-full border border-black bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">
             {view.label}
           </span>
         </>

@@ -96,7 +96,7 @@ export async function OurSupplementsSection() {
                 {item.points.map((point) => (
                   <li key={point.title} className="flex gap-3 text-sm leading-relaxed text-black/80">
                     <span
-                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full border border-black bg-[#c9fa49]"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full border border-black bg-accent"
                       aria-hidden
                     />
                     <span>
@@ -113,7 +113,7 @@ export async function OurSupplementsSection() {
               <div className="mt-6 lg:mt-auto lg:pt-6">
                 <Link
                   href={item.href}
-                  className="inline-flex w-fit rounded-full bg-[#c9fa49] px-5 py-2.5 text-sm font-semibold text-black hover:brightness-95"
+                  className="inline-flex w-fit rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-black hover:brightness-95"
                 >
                   View product
                 </Link>

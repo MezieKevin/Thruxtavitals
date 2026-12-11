@@ -145,7 +145,7 @@ export default function AdminSetupPage() {
       <ol className="mt-5 flex gap-2 text-xs font-semibold uppercase tracking-wide">
         <li
           className={`rounded-full px-3 py-1 ${
-            step === "password" ? "bg-zinc-950 text-white" : "bg-[#c9fa49] text-black"
+            step === "password" ? "bg-zinc-950 text-white" : "bg-accent text-black"
           }`}
         >
           1. Password
@@ -173,7 +173,7 @@ export default function AdminSetupPage() {
               required
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none ring-[#c9fa49] focus:ring-2"
+              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
               autoComplete="current-password"
             />
           </label>
@@ -185,7 +185,7 @@ export default function AdminSetupPage() {
               minLength={8}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none ring-[#c9fa49] focus:ring-2"
+              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
               autoComplete="new-password"
             />
           </label>
@@ -197,7 +197,7 @@ export default function AdminSetupPage() {
               minLength={8}
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none ring-[#c9fa49] focus:ring-2"
+              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
               autoComplete="new-password"
             />
           </label>
@@ -239,7 +239,7 @@ export default function AdminSetupPage() {
               required
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm tracking-[0.3em] outline-none ring-[#c9fa49] focus:ring-2"
+              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm tracking-[0.3em] outline-none ring-accent focus:ring-2"
               autoComplete="one-time-code"
               autoFocus
             />
@@ -276,11 +276,11 @@ export default function AdminSetupPage() {
           />
         ))}
         <div
-          className="admin-login-pulse pointer-events-none absolute -right-16 top-1/4 h-72 w-72 rounded-full bg-[#c9fa49]/15 blur-3xl"
+          className="admin-login-pulse pointer-events-none absolute -right-16 top-1/4 h-72 w-72 rounded-full bg-accent/15 blur-3xl"
           aria-hidden
         />
         <div
-          className="admin-login-pulse-slow pointer-events-none absolute bottom-10 left-10 h-56 w-56 rounded-full bg-[#c9fa49]/10 blur-3xl"
+          className="admin-login-pulse-slow pointer-events-none absolute bottom-10 left-10 h-56 w-56 rounded-full bg-accent/10 blur-3xl"
           aria-hidden
         />
 
@@ -303,10 +303,10 @@ export default function AdminSetupPage() {
         </div>
 
         <div className="relative z-10 px-10 pb-12">
-          <div className="flex max-w-md flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#c9fa49]/90">
-            <span className="rounded-full border border-[#c9fa49]/35 bg-black/30 px-3 py-1">Orders</span>
-            <span className="rounded-full border border-[#c9fa49]/35 bg-black/30 px-3 py-1">Stock</span>
-            <span className="rounded-full border border-[#c9fa49]/35 bg-black/30 px-3 py-1">Outreach</span>
+          <div className="flex max-w-md flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent/90">
+            <span className="rounded-full border border-accent/35 bg-black/30 px-3 py-1">Orders</span>
+            <span className="rounded-full border border-accent/35 bg-black/30 px-3 py-1">Stock</span>
+            <span className="rounded-full border border-accent/35 bg-black/30 px-3 py-1">Outreach</span>
           </div>
           <p className="mt-5 max-w-sm text-sm text-zinc-400">Staff only access.</p>
         </div>
@@ -323,8 +323,8 @@ export default function AdminSetupPage() {
             className="object-cover object-[center_20%] sm:object-[center_28%] lg:object-center"
           />
           <div className="absolute inset-0 bg-black/25 lg:bg-black/15" />
-          <div className="admin-login-form-glow absolute -right-20 top-10 h-64 w-64 rounded-full bg-[#c9fa49]/20 blur-3xl" />
-          <div className="admin-login-form-glow-slow absolute -left-16 bottom-8 h-52 w-52 rounded-full bg-[#c9fa49]/12 blur-3xl" />
+          <div className="admin-login-form-glow absolute -right-20 top-10 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
+          <div className="admin-login-form-glow-slow absolute -left-16 bottom-8 h-52 w-52 rounded-full bg-accent/12 blur-3xl" />
           {SHOOTING_STARS.slice(0, 4).map((star, index) => (
             <span
               key={`form-star-${index}`}

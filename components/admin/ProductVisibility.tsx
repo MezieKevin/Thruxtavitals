@@ -71,7 +71,7 @@ export function ProductVisibility({
               setResult(null);
               setAction("publish");
             }}
-            className="rounded-md bg-[#c9fa49] px-2.5 py-1.5 text-xs font-semibold text-black soft-press disabled:opacity-60"
+            className="rounded-md bg-accent px-2.5 py-1.5 text-xs font-semibold text-black soft-press disabled:opacity-60"
           >
             Push to site
           </button>

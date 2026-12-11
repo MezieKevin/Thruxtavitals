@@ -3,15 +3,17 @@
 :root {
   /* Guest page fills — each band is independent. */
   --background: #ffffff;
-  /* Under-hero promo strip only: bright brand lime, slightly dimmed */
-  --band-promo: #d4f05a;
+  /* Brand lime code stays #c9fa49; rendered accent is softened (less neon). */
+  --brand-lime: #c9fa49;
+  --accent: color-mix(in srgb, var(--brand-lime) 70%, #141414 30%);
+  /* Under-hero promo strip only */
+  --band-promo: color-mix(in srgb, var(--brand-lime) 62%, #ffffff 38%);
   /* Bestsellers section only */
   --band-bestsellers: #0a0a0a;
   /* Why Buy section only */
   --band-ink: #0a0a0a;
   --surface: var(--band-promo);
   --foreground: #000000;
-  --accent: #c9fa49;
 }
 
 @theme inline {
@@ -87,7 +89,7 @@ main.flex-1 {
 }
 
 .text-accent-outlined {
-  color: #c9fa49;
+  color: var(--accent);
   text-shadow:
     1px 0 0 #000000,
     -1px 0 0 #000000,
@@ -213,7 +215,7 @@ main.flex-1 {
   width: 90px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #c9fa49 35%, #ffffff);
+  background: linear-gradient(90deg, transparent, var(--accent) 35%, #ffffff);
   box-shadow: 0 0 10px rgba(201, 250, 73, 0.75);
   transform: rotate(-32deg);
   opacity: 0;

@@ -315,7 +315,7 @@ export function AccountForm() {
             <button
               type="submit"
               disabled={pending || setupCode.length !== 6}
-              className="rounded-lg bg-[#c9fa49] px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-60"
+              className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-60"
             >
               Turn on two-step verification
             </button>

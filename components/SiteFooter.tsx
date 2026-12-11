@@ -67,7 +67,7 @@ export async function SiteFooter() {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-[#c9fa49] hover:text-black"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-accent hover:text-black"
               >
                 <InstagramIcon className="h-4 w-4" />
                 Instagram
@@ -76,7 +76,7 @@ export async function SiteFooter() {
                 href={TIKTOK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-[#c9fa49] hover:text-black"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-accent hover:text-black"
               >
                 <TikTokIcon className="h-4 w-4" />
                 TikTok
@@ -98,7 +98,7 @@ export async function SiteFooter() {
                   {product.name}
                 </Link>
               ))}
-              <Link href="/shop" className="mt-1 font-medium text-[#c9fa49] hover:text-white">
+              <Link href="/shop" className="mt-1 font-medium text-accent hover:text-white">
                 View all products
               </Link>
             </nav>

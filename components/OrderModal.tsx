@@ -408,7 +408,7 @@ export function OrderModal({
   if (!open) return null;
 
   const inputClass =
-    "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-[#c9fa49] focus:ring-2";
+    "mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2 text-black outline-none ring-accent focus:ring-2";
   const drawer = variant === "drawer";
 
   const panel = (
@@ -455,7 +455,7 @@ export function OrderModal({
               <span
                 className={`rounded-full px-3 py-1 ${
                   step === "shipping"
-                    ? "bg-[#c9fa49] text-black"
+                    ? "bg-accent text-black"
                     : "bg-black/10 text-black/60"
                 }`}
               >
@@ -465,7 +465,7 @@ export function OrderModal({
               <span
                 className={`rounded-full px-3 py-1 ${
                   step === "payment"
-                    ? "bg-[#c9fa49] text-black"
+                    ? "bg-accent text-black"
                     : "bg-black/10 text-black/60"
                 }`}
               >
@@ -480,7 +480,7 @@ export function OrderModal({
                 We&apos;re sending {productName} to you — where should we deliver?
               </p>
               <p
-                className="mx-auto max-w-md rounded-xl border-2 border-black bg-[#c9fa49]/40 px-4 py-3 text-center text-base font-bold leading-snug text-black shadow-sm sm:text-lg"
+                className="mx-auto max-w-md rounded-xl border-2 border-black bg-accent/40 px-4 py-3 text-center text-base font-bold leading-snug text-black shadow-sm sm:text-lg"
                 role="status"
               >
                 Delivery address
@@ -697,7 +697,7 @@ export function OrderModal({
                         <tr
                           key={row.slug}
                           className={`border-b border-black/5 last:border-0 ${
-                            row.isPrimary ? "bg-[#c9fa49]/15" : ""
+                            row.isPrimary ? "bg-accent/15" : ""
                           }`}
                         >
                           <td className="px-2 py-3 align-top sm:px-3">
@@ -809,7 +809,7 @@ export function OrderModal({
                   cartTotals.subtotal <= 0
                 }
                 onClick={submitOrder}
-                className="w-full rounded-full bg-[#c9fa49] py-3 text-sm font-semibold text-black hover:brightness-95 disabled:opacity-60"
+                className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black hover:brightness-95 disabled:opacity-60"
               >
                 {submitting ? "Sending…" : "Submit my order"}
               </button>

@@ -63,7 +63,7 @@ export function ReviewHelpfulButton({
           type="button"
           disabled={pending}
           onClick={() => void markHelpful()}
-          className="rounded-full border border-black/20 bg-white px-3 py-1 text-xs font-semibold text-black transition hover:border-[#c9fa49] hover:bg-[#c9fa49] disabled:opacity-60"
+          className="rounded-full border border-black/20 bg-white px-3 py-1 text-xs font-semibold text-black transition hover:border-accent hover:bg-accent disabled:opacity-60"
         >
           {pending ? "Saving…" : "Mark as helpful"}
         </button>

@@ -38,7 +38,7 @@ export function AddToCartButton({
         type="button"
         disabled={pending}
         onClick={() => void add()}
-        className="inline-flex w-full items-center justify-center rounded-full bg-[#c9fa49] px-8 py-2.5 text-sm font-semibold text-black transition hover:brightness-95 disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center rounded-full bg-accent px-8 py-2.5 text-sm font-semibold text-black transition hover:brightness-95 disabled:opacity-60"
       >
         {pending ? "Adding…" : "Add to cart"}
       </button>

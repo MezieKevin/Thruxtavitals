@@ -61,11 +61,11 @@ export function RecentOrderPulse() {
         <div className="flex items-start gap-2.5">
           <span className="relative mt-1 flex h-2.5 w-2.5 shrink-0">
             <span
-              className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c9fa49] opacity-70"
+              className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70"
               aria-hidden
             />
             <span
-              className="relative inline-flex h-2.5 w-2.5 rounded-full border border-black bg-[#c9fa49]"
+              className="relative inline-flex h-2.5 w-2.5 rounded-full border border-black bg-accent"
               aria-hidden
             />
           </span>
