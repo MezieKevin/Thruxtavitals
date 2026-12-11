@@ -210,7 +210,8 @@ export function AccountForm() {
       <form onSubmit={requestSaveAccount} className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold">Email and password</h2>
         <p className="mt-1 text-sm text-zinc-500">
-          Change the admin sign-in details. Current password is required.
+          Change the admin sign-in details. Current password is required. Updating the email also
+          routes new-order and security alert emails to that address.
         </p>
         <label className="mt-4 block text-sm font-medium">
           Admin email

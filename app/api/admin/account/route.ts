@@ -74,17 +74,28 @@ export async function PATCH(request: Request) {
     data.mustChangePassword = false;
   }
 
+  const emailChanged = nextEmail !== admin.email;
   const updated = await prisma.admin.update({
     where: { id: admin.id },
     data,
   });
 
+  // Keep new-order / security alerts on the same address when login email changes.
+  if (emailChanged) {
+    await prisma.appSetting.upsert({
+      where: { key: "admin_notify_email" },
+      create: { key: "admin_notify_email", value: nextEmail },
+      update: { value: nextEmail },
+    });
+  }
+
   await writeAudit({
     actor: admin.email,
     action: "admin.account.update",
     meta: {
-      emailChanged: nextEmail !== admin.email,
+      emailChanged,
       passwordChanged: Boolean(newPassword),
+      notifyEmailSynced: emailChanged,
     },
     request,
   });
