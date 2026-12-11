@@ -44,6 +44,7 @@ export function ProductShopCard({
     <li
       id={anchorId}
       className={[
+        "group relative",
         carousel
           ? "shrink-0 snap-start scroll-mt-28 flex flex-col overflow-hidden rounded-xl border-2 border-black bg-white shadow-sm soft-lift"
           : "scroll-mt-28 flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm soft-lift",
@@ -53,10 +54,17 @@ export function ProductShopCard({
         .filter(Boolean)
         .join(" ")}
     >
+      {/* Full-card hit target — Add to cart sits above this with z-10. */}
       <Link
         href={href}
         data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}
-        className={`group relative bg-accent/10 ${carousel ? "aspect-[4/3]" : "aspect-[5/4]"}`}
+        className="absolute inset-0 z-[1]"
+        aria-label={`View ${product.name}`}
+      />
+
+      <div
+        className={`relative bg-accent/10 ${carousel ? "aspect-[4/3]" : "aspect-[5/4]"}`}
+        data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}
       >
         <span
           className={`absolute left-3 top-3 z-10 rounded-full font-bold uppercase tracking-wide text-white sm:left-4 sm:top-4 ${
@@ -90,10 +98,15 @@ export function ProductShopCard({
               : "(max-width: 640px) 100vw, 50vw"
           }
         />
-      </Link>
-      <div className="flex flex-1 flex-col p-4" data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}>
+      </div>
+      <div
+        className="relative flex flex-1 flex-col p-4"
+        data-cms-hint={cms ? `/admin/products/${product.slug}` : undefined}
+      >
         <h3
-          className={`font-semibold text-black ${carousel ? "text-base sm:text-lg" : "text-lg"}`}
+          className={`font-semibold text-black transition group-hover:underline ${
+            carousel ? "text-base sm:text-lg" : "text-lg"
+          }`}
         >
           {product.name}
         </h3>
@@ -103,19 +116,20 @@ export function ProductShopCard({
           {product.subtitle}
         </p>
         {product.brand ? (
-          <p
-            className={`mt-1.5 text-black/55 ${carousel ? "text-xs" : "text-sm"}`}
-          >
+          <p className={`mt-1.5 text-black/55 ${carousel ? "text-xs" : "text-sm"}`}>
             {product.brand}
           </p>
         ) : null}
         <p
-          className={`mt-2 flex-1 text-black/70 ${carousel ? "line-clamp-2 text-xs sm:text-sm" : "text-sm"}`}
+          className={`mt-2 flex-1 text-black/70 ${
+            carousel ? "line-clamp-2 text-xs sm:text-sm" : "text-sm"
+          }`}
         >
           {product.specs[0]}
         </p>
         <ProductPrice product={product} size={carousel ? "sm" : "md"} className="mt-2" />
-        {product.available === false || (typeof product.stockQty === "number" && product.stockQty < 1) ? (
+        {product.available === false ||
+        (typeof product.stockQty === "number" && product.stockQty < 1) ? (
           <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-red-700">
             <span className="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden />
             Out of stock
@@ -126,24 +140,26 @@ export function ProductShopCard({
             {product.stockQty} in stock
           </p>
         ) : null}
-        <AddToCartButton
-          slug={product.slug}
-          available={
-            product.available !== false &&
-            !(typeof product.stockQty === "number" && product.stockQty < 1)
-          }
-          className={carousel ? "mt-3" : "mt-4"}
-        />
-        <Link
-          href={href}
-          className={`inline-flex w-full items-center justify-center rounded-full border-2 border-black font-semibold text-black transition hover:bg-black hover:text-white ${
+        <div className="relative z-[2]">
+          <AddToCartButton
+            slug={product.slug}
+            available={
+              product.available !== false &&
+              !(typeof product.stockQty === "number" && product.stockQty < 1)
+            }
+            className={carousel ? "mt-3" : "mt-4"}
+          />
+        </div>
+        <span
+          className={`pointer-events-none inline-flex w-full items-center justify-center rounded-full border-2 border-black font-semibold text-black transition group-hover:bg-black group-hover:text-white ${
             carousel
               ? "mt-3 py-2 text-xs sm:mt-4 sm:py-2.5 sm:text-sm"
               : "mt-3 py-2.5 text-sm"
           }`}
+          aria-hidden
         >
           View product & order
-        </Link>
+        </span>
       </div>
     </li>
   );

@@ -66,7 +66,7 @@ export function FloatingWhatsApp({
             <WhatsAppGlyph className="h-8 w-8 sm:h-9 sm:w-9" />
           </span>
           <span className="max-w-[7.5rem] rounded-lg bg-black/85 px-2 py-1 text-center text-[10px] font-semibold leading-tight text-white shadow-md sm:max-w-none sm:text-xs">
-            <span className="block text-[#b8f5c4]">WhatsApp · 24/7</span>
+            <span className="block text-[#b8f5c4]">WhatsApp</span>
             <span className="mt-0.5 block font-normal text-white/90">
               Call/text 9am–6pm
             </span>
