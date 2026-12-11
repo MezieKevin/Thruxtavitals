@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { ClosingPitchSection } from "@/components/ClosingPitchSection";
 import { CmsImage } from "@/components/CmsImage";
 import { CmsText } from "@/components/CmsText";
 import { DismissiblePromoGif } from "@/components/DismissiblePromoGif";
 import { JsonLd } from "@/components/JsonLd";
-import { ReviewsSection } from "@/components/ReviewsSection";
 import { ShopProductGrid } from "@/components/ShopProductGrid";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getCatalogProducts, getReviews, getShopCategories } from "@/lib/catalog";
+import { getCatalogProducts, getShopCategories } from "@/lib/catalog";
 import { isCmsPreview } from "@/lib/cms";
 import { absoluteUrl, breadcrumbJsonLd, itemListJsonLd } from "@/lib/seo";
 
@@ -29,9 +27,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ShopPage() {
-  const [products, reviews, cms, categories] = await Promise.all([
+  const [products, cms, categories] = await Promise.all([
     getCatalogProducts(),
-    getReviews(),
     isCmsPreview(),
     getShopCategories(),
   ]);
@@ -181,10 +178,6 @@ export default async function ShopPage() {
         <section id="shop-products" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-14 sm:px-6">
           <ShopProductGrid products={products} categories={categories} cms={cms} />
         </section>
-
-        <ReviewsSection reviews={reviews} products={products} titleKey="reviewsShopTitle" />
-
-        <ClosingPitchSection />
       </main>
       <SiteFooter />
     </div>
