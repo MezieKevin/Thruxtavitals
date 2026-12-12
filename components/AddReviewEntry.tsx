@@ -59,11 +59,13 @@ function AddReviewModal({
   open,
   onClose,
   productSlug,
+  productName,
   products,
 }: {
   open: boolean;
   onClose: () => void;
   productSlug?: string;
+  productName?: string;
   products: ProductOption[];
 }) {
   useRegisterModalOpen(open);
@@ -162,7 +164,7 @@ function AddReviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="presentation"
     >
       <button
@@ -175,17 +177,19 @@ function AddReviewModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-xl soft-pop-in"
+        className="relative z-10 flex max-h-[min(92dvh,100%)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border-2 border-black bg-white shadow-xl soft-pop-in sm:rounded-2xl"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-black/10 bg-zinc-50 px-4 py-4 sm:px-6">
-          <div className="min-w-0 pr-2">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-black/10 bg-zinc-50 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0 flex-1 pr-2">
             <h2 id={titleId} className="text-lg font-bold text-neutral-900 sm:text-xl">
               Leave a review
             </h2>
-            <p className="mt-1 text-xs text-black/60 sm:text-sm">
+            <p className="mt-1 text-xs leading-snug text-black/60 sm:text-sm">
               {done
                 ? "Thanks — our team will review it before it goes live."
-                : "Submit your review. Thruxta reviews it in admin before publishing."}
+                : productName
+                  ? `Reviewing ${productName}. It stays in draft until Thruxta approves it.`
+                  : "Submit your review. It stays in draft until Thruxta approves it."}
             </p>
           </div>
           <button
@@ -197,23 +201,16 @@ function AddReviewModal({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6">
           {done ? (
             <div className="space-y-4 text-sm text-black/75">
               <p className="text-base font-semibold text-black">Review received.</p>
               <p>
                 Our customer service team will check it. If approved, it will appear on the site.
               </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black soft-press hover:brightness-95"
-              >
-                Done
-              </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4 pb-2">
               <label className="block text-sm font-medium text-black">
                 Your name
                 <input
@@ -231,7 +228,14 @@ function AddReviewModal({
                 ) : null}
               </label>
 
-              {!lockedProduct ? (
+              {lockedProduct ? (
+                <p className="rounded-lg border border-black/10 bg-zinc-50 px-3 py-2 text-sm break-words text-black">
+                  <span className="font-semibold">Product · </span>
+                  {productName ||
+                    products.find((product) => product.slug === productSlug)?.name ||
+                    productSlug}
+                </p>
+              ) : (
                 <label className="block text-sm font-medium text-black">
                   Product
                   <SiteSelect
@@ -250,7 +254,7 @@ function AddReviewModal({
                     <span className="mt-1 block text-xs text-red-600">{errors.product}</span>
                   ) : null}
                 </label>
-              ) : null}
+              )}
 
               <div>
                 <p id={`${ratingGroupId}-rating-label`} className="text-sm font-medium text-black">
@@ -293,16 +297,28 @@ function AddReviewModal({
               {errors.form ? (
                 <p className="text-sm font-medium text-red-600">{errors.form}</p>
               ) : null}
-
-              <button
-                type="button"
-                disabled={pending || !captchaToken}
-                onClick={() => void submit()}
-                className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black soft-press hover:brightness-95 disabled:opacity-60"
-              >
-                {pending ? "Sending…" : "Submit review"}
-              </button>
             </div>
+          )}
+        </div>
+
+        <div className="shrink-0 border-t border-black/10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+          {done ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black soft-press hover:brightness-95"
+            >
+              Done
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={pending || !captchaToken}
+              onClick={() => void submit()}
+              className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-black soft-press hover:brightness-95 disabled:opacity-60"
+            >
+              {pending ? "Sending…" : "Submit review"}
+            </button>
           )}
         </div>
       </div>
@@ -311,18 +327,23 @@ function AddReviewModal({
 }
 
 export function AddReviewEntry({
-  reviewProductName: _reviewProductName,
+  reviewProductName,
   productSlug,
   products = [],
 }: AddReviewEntryProps) {
   const [open, setOpen] = useState(false);
+  const onProductPage = Boolean(productSlug);
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="shrink-0 text-left text-sm font-semibold text-black underline decoration-black/30 underline-offset-4 hover:decoration-black"
+        className={
+          onProductPage
+            ? "inline-flex shrink-0 items-center justify-center rounded-full border-2 border-black bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:brightness-95"
+            : "shrink-0 text-left text-sm font-semibold text-black underline decoration-black/30 underline-offset-4 hover:decoration-black"
+        }
       >
         Write a review
       </button>
@@ -330,6 +351,7 @@ export function AddReviewEntry({
         open={open}
         onClose={() => setOpen(false)}
         productSlug={productSlug}
+        productName={reviewProductName}
         products={products}
       />
     </>

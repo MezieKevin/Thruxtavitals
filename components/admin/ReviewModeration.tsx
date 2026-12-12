@@ -99,7 +99,7 @@ export function ReviewModeration({
       <ConfirmDialog
         open={action === "publish"}
         title="Publish this review?"
-        body="It will show on the homepage, shop, and product pages. You can move it back to draft anytime."
+        body="Approve it to show on the homepage, shop, and product pages. You can move it back to draft anytime."
         confirmLabel="Push to site"
         pending={pending}
         result={result}

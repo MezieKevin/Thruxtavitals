@@ -18,6 +18,11 @@ export function ConfirmDialog({
   tone = "default",
   pending = false,
   result = null,
+  messageLabel,
+  messageValue,
+  messagePlaceholder,
+  messageRequired = false,
+  onMessageChange,
   onConfirm,
   onCancel,
 }: {
@@ -30,6 +35,12 @@ export function ConfirmDialog({
   pending?: boolean;
   /** When set, dialog shows this outcome instead of staying on Working… */
   result?: ConfirmDialogResult | null;
+  /** Optional editable message (e.g. email body). */
+  messageLabel?: string;
+  messageValue?: string;
+  messagePlaceholder?: string;
+  messageRequired?: boolean;
+  onMessageChange?: (value: string) => void;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -89,6 +100,19 @@ export function ConfirmDialog({
           <p className="mt-3 text-sm leading-relaxed text-white/70">
             {settled ? result!.message : body}
           </p>
+          {!settled && onMessageChange ? (
+            <label className="mt-4 block text-sm font-medium text-white/85">
+              {messageLabel || "Message"}
+              <textarea
+                value={messageValue ?? ""}
+                onChange={(event) => onMessageChange(event.target.value)}
+                rows={7}
+                disabled={pending}
+                placeholder={messagePlaceholder}
+                className="mt-2 w-full resize-y rounded-xl border border-white/20 bg-white/5 px-3 py-2.5 text-sm leading-relaxed text-white outline-none ring-accent placeholder:text-white/35 focus:ring-2 disabled:opacity-60"
+              />
+            </label>
+          ) : null}
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {settled ? (
               <button
@@ -110,7 +134,10 @@ export function ConfirmDialog({
                 </button>
                 <button
                   type="button"
-                  disabled={pending}
+                  disabled={
+                    pending ||
+                    (messageRequired && !(messageValue || "").trim())
+                  }
                   onClick={onConfirm}
                   className={`rounded-full px-5 py-2.5 text-sm font-semibold soft-press transition disabled:opacity-60 ${
                     tone === "danger"

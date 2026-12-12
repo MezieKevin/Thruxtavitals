@@ -43,7 +43,7 @@ export function OtherProductsCarousel({ items, cms = false }: { items: CrossSell
   };
 
   const itemBasisClass =
-    "flex-[0_0_100%] md:flex-[0_0_calc((100%-1.5rem)/3)] lg:flex-[0_0_calc((100%-2.25rem)/4)]";
+    "flex-[0_0_100%] sm:flex-[0_0_calc((100%-0.75rem)/2)] md:flex-[0_0_calc((100%-1.5rem)/3)] lg:flex-[0_0_calc((100%-2.25rem)/4)]";
 
   return (
     <div className="relative mt-4 sm:mt-5">

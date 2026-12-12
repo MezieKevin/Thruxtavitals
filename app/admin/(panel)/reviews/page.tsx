@@ -13,7 +13,7 @@ function excerpt(body: string): string {
 function statusTone(status: string) {
   if (status === "published") return "bg-lime-100 text-lime-950";
   if (status === "pending") return "bg-amber-50 text-amber-900";
-  return "bg-zinc-100 text-zinc-600";
+  return "bg-amber-50 text-amber-900";
 }
 
 function statusLabel(status: string) {
@@ -29,8 +29,17 @@ export default async function AdminReviewsPage() {
   ]);
   const productName = new Map(products.map((product) => [product.slug, product.name]));
   const liveCount = reviews.filter((review) => review.status === "published").length;
-  const pendingCount = reviews.filter((review) => review.status === "pending").length;
+  const awaitingCount = reviews.filter(
+    (review) => review.status === "draft" || review.status === "pending",
+  ).length;
   const atCap = liveCount >= MAX_REVIEWS;
+  const sorted = [...reviews].sort((a, b) => {
+    const rank = (status: string) =>
+      status === "pending" ? 0 : status === "draft" ? 1 : 2;
+    const byStatus = rank(a.status) - rank(b.status);
+    if (byStatus !== 0) return byStatus;
+    return b.createdAt.getTime() - a.createdAt.getTime();
+  });
 
   return (
     <div>
@@ -39,8 +48,8 @@ export default async function AdminReviewsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Reviews</h1>
           <p className="mt-1 text-sm text-zinc-500">
             {liveCount} live of {MAX_REVIEWS}
-            {pendingCount ? ` · ${pendingCount} waiting for approval` : ""}. Use Draft to hide a review
-            without deleting it — push it live again anytime.
+            {awaitingCount ? ` · ${awaitingCount} waiting for approval` : ""}. Customer
+            submissions stay in draft until you push them live.
           </p>
         </div>
         {atCap ? (
@@ -62,7 +71,7 @@ export default async function AdminReviewsPage() {
       ) : (
         <>
           <div className="mt-6 space-y-3 md:hidden">
-            {reviews.map((review) => (
+            {sorted.map((review) => (
               <AdminCardLink
                 key={review.id}
                 href={`/admin/reviews/${review.id}`}
@@ -109,7 +118,7 @@ export default async function AdminReviewsPage() {
                 </tr>
               </thead>
               <tbody>
-                {reviews.map((review) => (
+                {sorted.map((review) => (
                   <AdminTableRow key={review.id} href={`/admin/reviews/${review.id}`}>
                     <td className="px-4 py-3">
                       <p className="font-semibold">{review.author}</p>

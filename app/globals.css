@@ -38,18 +38,19 @@ body {
  * Space for fixed floating CTA above the footer (body padding used to sit
  * below the footer and showed as a white strip). Safe-area for notched phones.
  */
-main.flex-1 {
+/* Storefront only — room for floating CTA / WhatsApp above the footer. */
+body:not(:has([data-admin-shell])) main.flex-1 {
   padding-bottom: max(
-    5.25rem,
-    calc(4.5rem + env(safe-area-inset-bottom, 0px))
+    7rem,
+    calc(6.25rem + env(safe-area-inset-bottom, 0px))
   );
 }
 
 @media (min-width: 640px) {
-  main.flex-1 {
+  body:not(:has([data-admin-shell])) main.flex-1 {
     padding-bottom: max(
-      6rem,
-      calc(5.25rem + env(safe-area-inset-bottom, 0px))
+      7.5rem,
+      calc(6.75rem + env(safe-area-inset-bottom, 0px))
     );
   }
 }

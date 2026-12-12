@@ -21,6 +21,8 @@ function kindLabel(kind: string, hasOrder: boolean): string {
       return "New order alert";
     case "order_status":
       return "Status update";
+    case "order_outreach":
+      return "Customer outreach";
     case "cart_remind":
       return "Cart reminder";
     case "broadcast":

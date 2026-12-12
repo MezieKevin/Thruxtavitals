@@ -204,7 +204,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-dvh bg-zinc-100 text-zinc-950">
+    <div data-admin-shell className="min-h-dvh bg-zinc-100 text-zinc-950">
       {sidebarOpen ? (
         <button
           type="button"
@@ -231,10 +231,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <div className="px-5 py-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-zinc-300">
-            <VitalityIcon className="h-4 w-4 text-accent" />
-            Admin desk
-          </p>
+          <p className="text-center text-sm font-semibold text-zinc-300">Admin desk</p>
         </div>
         {nav}
         <div className="border-t border-white/10 p-3">

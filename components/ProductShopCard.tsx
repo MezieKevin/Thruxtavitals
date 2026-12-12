@@ -37,14 +37,14 @@ export function ProductShopCard({
   const carousel = variant === "carousel";
   const liCarouselFixed =
     carousel && !listClassName
-      ? "w-[min(17.5rem,calc(100vw-2.5rem))] sm:w-[18.75rem]"
+      ? "w-[min(17.5rem,calc(100%-2.5rem))] sm:w-[18.75rem]"
       : "";
 
   return (
     <li
       id={anchorId}
       className={[
-        "group relative",
+        "group relative min-w-0",
         carousel
           ? "shrink-0 snap-start scroll-mt-28 flex flex-col overflow-hidden rounded-xl border-2 border-black bg-white shadow-sm soft-lift"
           : "scroll-mt-28 flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm soft-lift",

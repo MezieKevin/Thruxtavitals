@@ -38,16 +38,25 @@ export async function SiteFooter() {
 
   return (
     <footer id="site-footer" className="border-t border-black/10 bg-black text-white">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 sm:gap-12">
-          <div>
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="grid min-w-0 grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-3 lg:gap-12">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
             <p className="text-lg font-semibold">
-              <BrandLockup variant="footer" accentClassName="text-accent-outlined" />
+              <BrandLockup
+                variant="footer"
+                className="max-h-11 max-w-[min(100%,14rem)] object-contain object-left"
+                accentClassName="text-accent-outlined"
+              />
             </p>
-            <CmsText id="footerBlurb" as="p" group="settings" className="mt-3 max-w-xl text-sm leading-relaxed text-white/65" />
+            <CmsText
+              id="footerBlurb"
+              as="p"
+              group="settings"
+              className="mt-3 max-w-xl text-sm leading-relaxed break-words text-white/65"
+            />
             <nav
               aria-label="Footer site links"
-              className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-white/80"
+              className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-white/80 sm:mt-6 sm:gap-x-5"
             >
               <Link href="/" className="hover:text-white">
                 Home
@@ -62,38 +71,38 @@ export async function SiteFooter() {
                 Why Thruxta
               </Link>
             </nav>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-4 flex w-full flex-col gap-2 sm:mt-5 sm:flex-row sm:flex-wrap">
               <a
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-accent hover:text-black"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-accent hover:text-black sm:w-auto sm:justify-start sm:py-2"
               >
-                <InstagramIcon className="h-4 w-4" />
+                <InstagramIcon className="h-4 w-4 shrink-0" />
                 Instagram
               </a>
               <a
                 href={TIKTOK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-accent hover:text-black"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-accent hover:text-black sm:w-auto sm:justify-start sm:py-2"
               >
-                <TikTokIcon className="h-4 w-4" />
+                <TikTokIcon className="h-4 w-4 shrink-0" />
                 TikTok
               </a>
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-wider text-accent-outlined">
               Products
             </p>
-            <nav aria-label="Footer product links" className="mt-3 flex flex-col gap-2 text-sm text-white/80">
+            <nav aria-label="Footer product links" className="mt-3 flex flex-col gap-2.5 text-sm text-white/80 sm:gap-2">
               {products.map((product) => (
                 <Link
                   key={product.slug}
                   href={`/order/${product.slug}`}
-                  className="hover:text-white"
+                  className="break-words hover:text-white"
                 >
                   {product.name}
                 </Link>
@@ -104,10 +113,10 @@ export async function SiteFooter() {
             </nav>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-wider text-accent-outlined">Contact</p>
             <CmsText id="hours" as="p" group="settings" className="mt-2 text-xs text-white/50" />
-            <p className="mt-4 text-sm text-white/85">
+            <p className="mt-4 text-sm break-words text-white/85">
               <span className="text-white/55">Phone · </span>
               <a
                 href={phoneHref}
@@ -117,7 +126,7 @@ export async function SiteFooter() {
               </a>
             </p>
             {copy.email ? (
-              <p className="mt-3 text-sm text-white/85">
+              <p className="mt-3 text-sm break-all text-white/85">
                 <span className="text-white/55">Email · </span>
                 <a
                   href={`mailto:${copy.email}`}
@@ -132,22 +141,22 @@ export async function SiteFooter() {
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/15"
+                className="inline-flex w-full max-w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15 sm:w-auto sm:justify-start sm:py-2"
               >
-                <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
-                <span>
+                <WhatsAppIcon className="h-5 w-5 shrink-0 text-[#25D366]" />
+                <span className="min-w-0 truncate">
                   WhatsApp <CmsText id="phone" group="settings" />
                 </span>
               </a>
             </p>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/85">
+            <p className="mt-4 max-w-sm text-sm leading-relaxed break-words text-white/85">
               <span className="text-white/55">Address · </span>
               <CmsText id="address" group="settings" />
             </p>
           </div>
         </div>
 
-        <p className="mt-10 border-t border-white/10 pt-8 text-center text-xs text-white/45">
+        <p className="mt-8 border-t border-white/10 pt-6 text-center text-[11px] leading-relaxed text-white/45 sm:mt-10 sm:pt-8 sm:text-xs">
           © {new Date().getFullYear()} {copy.brandName}. All rights reserved.
         </p>
       </div>

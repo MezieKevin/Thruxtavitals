@@ -10,6 +10,7 @@ import {
   broadcastEmail,
   cartReminderEmail,
   customerOrderEmail,
+  customerOutreachEmail,
   customerStatusEmail,
   shopOrderEmail,
 } from "@/lib/emailTemplates";
@@ -134,6 +135,7 @@ export {
   broadcastEmail,
   cartReminderEmail,
   customerOrderEmail,
+  customerOutreachEmail,
   customerStatusEmail,
   shopOrderEmail,
 };
@@ -142,6 +144,7 @@ export type EmailKind =
   | "order_customer"
   | "order_admin"
   | "order_status"
+  | "order_outreach"
   | "cart_remind"
   | "broadcast"
   | "security_alert";

@@ -50,7 +50,7 @@ export function RecentOrderPulse() {
 
   return (
     <div
-      className={`pointer-events-none fixed top-[4.75rem] right-3 z-[45] w-[min(22rem,calc(100vw-1.5rem))] sm:right-5 ${
+      className={`pointer-events-none fixed top-20 right-3 z-30 w-[min(22rem,calc(100%-1.5rem))] sm:right-5 ${
         phase === "out" ? "recent-order-toast-out" : "recent-order-toast-in"
       }`}
       role="status"

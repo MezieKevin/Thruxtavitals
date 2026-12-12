@@ -78,7 +78,7 @@ export function waMeUrl(phone: string, message: string): string {
 
 type Line = { name: string; qty: number; lineTotalNgn: number };
 
-/** Prefill for admin → customer WhatsApp links (editable in the WhatsApp composer). */
+/** Prefill for admin → customer WhatsApp / email composers. */
 export function customerOutreachWhatsAppMessage(input: {
   firstName: string;
   orderNumber: string;
@@ -99,6 +99,15 @@ export function customerOutreachWhatsAppMessage(input: {
     `Kind regards,\n` +
     `Thruxta Vitals Customer Service`
   );
+}
+
+/** Editable default for the branded admin → customer email action. */
+export function customerOutreachEmailDraft(input: {
+  firstName: string;
+  orderNumber: string;
+  status?: string;
+}): string {
+  return customerOutreachWhatsAppMessage(input);
 }
 
 export function customerOrderMessage(input: {
@@ -205,16 +214,23 @@ export function shopNotifyMessage(input: {
   phone: string;
   email: string;
   address: string;
+  payOnDelivery?: boolean;
+  paymentNote?: string;
 }): string {
   const linesText = input.lines
     .map((l) => `• ${l.name} × ${l.qty} = ${formatNgn(l.lineTotalNgn)}`)
     .join("\n");
   const contact = [input.phone, input.email].filter(Boolean).join(" · ");
+  const payment =
+    input.paymentNote ||
+    (input.payOnDelivery === false
+      ? "Outside Lagos — arrange payment (not POD)"
+      : "pay on delivery");
   return (
     `New order received\n\n` +
     `Order: ${input.orderNumber}\n` +
     `${linesText}\n` +
-    `Total: ${formatNgn(input.totalNgn)} (pay on delivery)\n\n` +
+    `Total: ${formatNgn(input.totalNgn)} (${payment})\n\n` +
     `Customer: ${input.firstName} ${input.lastName}\n` +
     `${contact}\n` +
     `Address: ${input.address}`

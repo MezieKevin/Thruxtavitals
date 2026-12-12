@@ -193,7 +193,7 @@ export default async function ProductOrderPage({ params }: Props) {
 
               <div
                 id="order-product"
-                className="mt-6 flex scroll-mt-28 flex-col gap-4 sm:flex-row sm:items-center"
+                className="mt-6 flex scroll-mt-28 flex-col gap-4 pb-20 sm:flex-row sm:items-center sm:pb-24"
               >
                 <ProductOrderActions
                   productSlug={product.slug}

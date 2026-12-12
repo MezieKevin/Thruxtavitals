@@ -95,6 +95,7 @@ export function ProductOrderActions({
         waNumber={waNumber}
         open={open}
         onClose={() => setOpen(false)}
+        onCancelOrder={() => setOpen(false)}
         primaryVariantLabel={variantLabel}
       />
     </div>

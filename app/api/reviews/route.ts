@@ -53,13 +53,14 @@ export async function POST(request: Request) {
       author,
       body: reviewBody,
       productSlug: product.slug,
-      relativeTime: "Pending",
+      relativeTime: "Awaiting approval",
       initials: author.slice(0, 1).toUpperCase(),
       rating,
       helpful: 0,
-      status: "pending",
+      // Hidden from the storefront until an admin publishes it.
+      status: "draft",
     },
   });
 
-  return NextResponse.json({ ok: true, id: review.id });
+  return NextResponse.json({ ok: true, id: review.id, status: review.status });
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CallConfirmButton } from "@/components/CallConfirmButton";
 import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import {
+  customerOutreachEmailDraft,
   customerOutreachWhatsAppMessage,
   isOrderStatusActionLocked,
   ORDER_STATUS_ACTIONS,
@@ -32,6 +33,7 @@ export function OrderRowActions({
   const [pending, setPending] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [confirmEmail, setConfirmEmail] = useState(false);
+  const [emailDraft, setEmailDraft] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [statusResult, setStatusResult] = useState<ConfirmDialogResult | null>(null);
@@ -65,6 +67,18 @@ export function OrderRowActions({
     setConfirmEmail(false);
     setEmailResult(null);
     setPending(false);
+  }
+
+  function openEmailDialog() {
+    setEmailResult(null);
+    setEmailDraft(
+      customerOutreachEmailDraft({
+        firstName,
+        orderNumber,
+        status: current,
+      }),
+    );
+    setConfirmEmail(true);
   }
 
   function emailResultMessage(data: {
@@ -134,6 +148,13 @@ export function OrderRowActions({
 
   async function sendEmail() {
     if (pending || emailResult) return;
+    if (emailDraft.trim().length < 8) {
+      setEmailResult({
+        ok: false,
+        message: "Write a message for the customer before sending.",
+      });
+      return;
+    }
     setPending(true);
     setError("");
     setNote("");
@@ -142,7 +163,7 @@ export function OrderRowActions({
       const response = await fetch(`/api/admin/orders/${orderId}/email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ template: "status" }),
+        body: JSON.stringify({ template: "outreach", message: emailDraft.trim() }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -239,10 +260,7 @@ export function OrderRowActions({
           <button
             type="button"
             disabled={pending || !email.trim()}
-            onClick={() => {
-              setEmailResult(null);
-              setConfirmEmail(true);
-            }}
+            onClick={openEmailDialog}
             title={email.trim() ? undefined : "No email on this order"}
             className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-40"
           >
@@ -270,10 +288,15 @@ export function OrderRowActions({
       <ConfirmDialog
         open={confirmEmail}
         title="Email this customer?"
-        body={`Sends a branded order update for ${orderNumber} to ${email}.`}
-        confirmLabel="Send email"
+        body={`Edit the message below, then send a branded Thruxta email about ${orderNumber} to ${email}.`}
+        confirmLabel="Send branded email"
         pending={pending}
         result={emailResult}
+        messageLabel="Your message"
+        messageValue={emailDraft}
+        messageRequired
+        messagePlaceholder="Write what you want the customer to read…"
+        onMessageChange={setEmailDraft}
         onCancel={closeEmailDialog}
         onConfirm={() => void sendEmail()}
       />

@@ -5,6 +5,7 @@ import { CallConfirmButton } from "@/components/CallConfirmButton";
 import { ConfirmDialog, type ConfirmDialogResult } from "@/components/ConfirmDialog";
 import { SiteSelect } from "@/components/SiteSelect";
 import {
+  customerOutreachEmailDraft,
   customerOutreachWhatsAppMessage,
   isOrderStatusActionLocked,
   ORDER_STATUSES,
@@ -32,7 +33,10 @@ export function OrderActions({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [nextStatus, setNextStatus] = useState<string | null>(null);
-  const [confirmEmail, setConfirmEmail] = useState<"confirmation" | "status" | null>(null);
+  const [confirmEmail, setConfirmEmail] = useState<"confirmation" | "status" | "outreach" | null>(
+    null,
+  );
+  const [emailDraft, setEmailDraft] = useState("");
   const [statusResult, setStatusResult] = useState<ConfirmDialogResult | null>(null);
   const [emailResult, setEmailResult] = useState<ConfirmDialogResult | null>(null);
 
@@ -68,6 +72,22 @@ export function OrderActions({
     setConfirmEmail(null);
     setEmailResult(null);
     setPending(false);
+  }
+
+  function openEmailDialog(template: "confirmation" | "status" | "outreach") {
+    setEmailResult(null);
+    if (template === "outreach") {
+      setEmailDraft(
+        customerOutreachEmailDraft({
+          firstName,
+          orderNumber,
+          status: current,
+        }),
+      );
+    } else {
+      setEmailDraft("");
+    }
+    setConfirmEmail(template);
   }
 
   function emailResultMessage(data: {
@@ -136,6 +156,13 @@ export function OrderActions({
 
   async function sendEmail() {
     if (!confirmEmail || pending || emailResult) return;
+    if (confirmEmail === "outreach" && emailDraft.trim().length < 8) {
+      setEmailResult({
+        ok: false,
+        message: "Write a message for the customer before sending.",
+      });
+      return;
+    }
     setPending(true);
     setMessage("");
     setEmailResult(null);
@@ -143,7 +170,10 @@ export function OrderActions({
       const response = await fetch(`/api/admin/orders/${orderId}/email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ template: confirmEmail }),
+        body: JSON.stringify({
+          template: confirmEmail,
+          ...(confirmEmail === "outreach" ? { message: emailDraft.trim() } : {}),
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -227,10 +257,15 @@ export function OrderActions({
         <button
           type="button"
           disabled={pending || !email.trim()}
-          onClick={() => {
-            setEmailResult(null);
-            setConfirmEmail("status");
-          }}
+          onClick={() => openEmailDialog("outreach")}
+          className="inline-flex justify-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold soft-press disabled:opacity-40"
+        >
+          Email customer
+        </button>
+        <button
+          type="button"
+          disabled={pending || !email.trim()}
+          onClick={() => openEmailDialog("status")}
           className="inline-flex justify-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold soft-press disabled:opacity-40"
         >
           Email order update
@@ -238,10 +273,7 @@ export function OrderActions({
         <button
           type="button"
           disabled={pending || !email.trim()}
-          onClick={() => {
-            setEmailResult(null);
-            setConfirmEmail("confirmation");
-          }}
+          onClick={() => openEmailDialog("confirmation")}
           className="inline-flex justify-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold soft-press disabled:opacity-40"
         >
           Email order confirmation
@@ -269,15 +301,30 @@ export function OrderActions({
       />
       <ConfirmDialog
         open={Boolean(confirmEmail)}
-        title={confirmEmail === "status" ? "Email order update?" : "Email order confirmation?"}
-        body={
-          confirmEmail === "status"
-            ? `Sends a branded status update for ${orderNumber} to ${email}.`
-            : `Sends the branded order confirmation for ${orderNumber} to ${email}.`
+        title={
+          confirmEmail === "outreach"
+            ? "Email this customer?"
+            : confirmEmail === "status"
+              ? "Email order update?"
+              : "Email order confirmation?"
         }
-        confirmLabel="Send email"
+        body={
+          confirmEmail === "outreach"
+            ? `Edit the message below, then send a branded Thruxta email about ${orderNumber} to ${email}.`
+            : confirmEmail === "status"
+              ? `Sends a branded status update for ${orderNumber} to ${email}.`
+              : `Sends the branded order confirmation for ${orderNumber} to ${email}.`
+        }
+        confirmLabel="Send branded email"
         pending={pending}
         result={emailResult}
+        messageLabel={confirmEmail === "outreach" ? "Your message" : undefined}
+        messageValue={confirmEmail === "outreach" ? emailDraft : undefined}
+        messageRequired={confirmEmail === "outreach"}
+        messagePlaceholder={
+          confirmEmail === "outreach" ? "Write what you want the customer to read…" : undefined
+        }
+        onMessageChange={confirmEmail === "outreach" ? setEmailDraft : undefined}
         onCancel={closeEmailDialog}
         onConfirm={() => void sendEmail()}
       />

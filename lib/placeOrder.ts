@@ -5,6 +5,7 @@ import { customerOrderEmail, queueEmailMessage, shopOrderEmail } from "@/lib/mai
 import { getSiteCopy } from "@/lib/catalog";
 import { WHATSAPP_WA } from "@/lib/contact";
 import { logError, logFailure } from "@/lib/logError";
+import { isLagosState, paymentTermsCopy } from "@/lib/deliveryPayment";
 import { formatNgn } from "@/lib/orderPricing";
 import { shopNotifyMessage, toWaNumber } from "@/lib/orders";
 import { notifyShopWhatsApp } from "@/lib/whatsappCloud";
@@ -84,7 +85,12 @@ export async function placeOrder(body: unknown) {
   const street = text(form.street);
   const shipDifferent = Boolean(form.shipDifferent);
   const altAddress = text(form.altAddress);
-  const orderNotes = text(form.orderNotes);
+  const orderNotesRaw = text(form.orderNotes);
+  const payOnDelivery = isLagosState(state);
+  const paymentTerms = paymentTermsCopy(state);
+  const acceptedOutOfState =
+    form.acceptedOutOfStatePayment === true ||
+    form.acceptedOutOfStatePayment === "true";
 
   if (!firstName || !lastName || !phone || !state || !town || !busStop || !street) {
     throw new OrderError(400, "Shipping details are incomplete");
@@ -95,6 +101,18 @@ export async function placeOrder(body: unknown) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new OrderError(400, "Enter a valid email");
   }
+  if (!payOnDelivery && !acceptedOutOfState) {
+    throw new OrderError(
+      400,
+      "Confirm that pay on delivery is not available outside Lagos",
+    );
+  }
+
+  const orderNotes = !payOnDelivery
+    ? [orderNotesRaw, `[Payment: ${paymentTerms.shopNote}. Customer agreed.]`]
+        .filter(Boolean)
+        .join("\n")
+    : orderNotesRaw;
 
   const requested = new Map<string, { qty: number; variantLabel: string }>();
   for (const line of raw.lines as IncomingLine[]) {
@@ -228,6 +246,8 @@ export async function placeOrder(body: unknown) {
     phone,
     email,
     address: deliveryAddress,
+    payOnDelivery,
+    paymentNote: paymentTerms.shopNote,
   });
   await prisma.order.update({
     where: { id: order.id },
@@ -254,6 +274,8 @@ export async function placeOrder(body: unknown) {
           lines,
           totalNgn,
           phone,
+          payOnDelivery,
+          paymentNote: paymentTerms.customerNote,
         }),
       });
       customerEmailStatus = "queued";
@@ -285,6 +307,8 @@ export async function placeOrder(body: unknown) {
           address: deliveryAddress,
           lines,
           totalNgn,
+          payOnDelivery,
+          paymentNote: paymentTerms.shopNote,
           whatsappNote: "WhatsApp shop notify: queued after order save.",
         }),
       });

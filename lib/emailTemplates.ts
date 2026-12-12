@@ -156,9 +156,18 @@ export function customerOrderEmail(input: {
   lines: Line[];
   totalNgn: number;
   phone?: string;
+  payOnDelivery?: boolean;
+  paymentNote?: string;
 }): EmailContent {
-  const footerNote =
-    "You’re receiving this because you placed an order with Thruxta Vitals. We’ll email you again when your order is confirmed, out for delivery, or delivered. Payment is collected on delivery (cash or bank transfer).";
+  const payOnDelivery = input.payOnDelivery !== false;
+  const paymentNote =
+    input.paymentNote ||
+    (payOnDelivery
+      ? "Payment is collected on delivery (cash or bank transfer)."
+      : "We do not accept pay on delivery outside Lagos. Our team will contact you — you may be asked to pay before or when the order is dispatched.");
+  const footerNote = payOnDelivery
+    ? "You’re receiving this because you placed an order with Thruxta Vitals. We’ll email you again when your order is confirmed, out for delivery, or delivered. Payment is collected on delivery (cash or bank transfer)."
+    : "You’re receiving this because you placed an order with Thruxta Vitals. We’ll email you again when your order is confirmed, out for delivery, or delivered. Pay on delivery is not available outside Lagos.";
   const subject = `Order confirmation — ${input.orderNumber} | Thruxta Vitals`;
   const text =
     `Hello ${input.firstName},\n\n` +
@@ -167,7 +176,7 @@ export function customerOrderEmail(input: {
     `${linesText(input.lines)}\n` +
     `Total: ${formatNgn(input.totalNgn)}\n\n` +
     `Our customer service team will contact you shortly to confirm your delivery details. ` +
-    `Payment is due on delivery (cash or bank transfer).\n\n` +
+    `${paymentNote}\n\n` +
     `If any of your details need updating, simply reply to this email.\n\n` +
     `${footerNote}\n\n` +
     `Kind regards,\n` +
@@ -182,7 +191,7 @@ export function customerOrderEmail(input: {
       <p style="margin:0 0 14px;">Thank you for your order with Thruxta Vitals. We have received <strong>${escapeHtml(input.orderNumber)}</strong>.</p>
       ${linesHtml(input.lines)}
       <p style="margin:0 0 6px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
-      <p style="margin:0 0 14px;color:#444444;">Payment is collected on delivery (cash or bank transfer).</p>
+      <p style="margin:0 0 14px;color:#444444;">${escapeHtml(paymentNote)}</p>
       <p style="margin:0 0 14px;color:#444444;">Our customer service team will contact you shortly to confirm your delivery details. You do not need to message us first.</p>
       <p style="margin:0;color:#444444;">If any details need updating, simply reply to this email.</p>
     `,
@@ -201,7 +210,15 @@ export function shopOrderEmail(input: {
   lines: Line[];
   totalNgn: number;
   whatsappNote?: string;
+  payOnDelivery?: boolean;
+  paymentNote?: string;
 }): EmailContent {
+  const payOnDelivery = input.payOnDelivery !== false;
+  const paymentNote =
+    input.paymentNote ||
+    (payOnDelivery
+      ? "Pay on delivery"
+      : "Outside Lagos — not pay on delivery; arrange payment with customer");
   const subject = `New order ${input.orderNumber} — Thruxta Vitals`;
   const text =
     `New order received\n\n` +
@@ -211,25 +228,77 @@ export function shopOrderEmail(input: {
     `Email: ${input.email || "(none provided)"}\n` +
     `Delivery address: ${input.address}\n\n` +
     `${linesText(input.lines)}\n` +
-    `Total: ${formatNgn(input.totalNgn)} (pay on delivery)` +
+    `Total: ${formatNgn(input.totalNgn)} (${paymentNote})` +
     (input.whatsappNote ? `\n\n${input.whatsappNote}` : "");
 
   const html = brandShell({
     preheader: `New order ${input.orderNumber} from ${input.firstName} ${input.lastName}.`,
     title: "New order",
-    footerNote: "Internal shop notification · Pay on delivery",
+    footerNote: `Internal shop notification · ${paymentNote}`,
     bodyHtml: `
       <p style="margin:0 0 14px;">A new order has been placed on the store.</p>
       <p style="margin:0 0 4px;font-size:13px;color:#666666;text-transform:uppercase;letter-spacing:0.08em;">Order reference</p>
       <p style="margin:0 0 14px;font-size:18px;font-weight:700;">${escapeHtml(input.orderNumber)}</p>
       ${linesHtml(input.lines)}
-      <p style="margin:0 0 18px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
+      <p style="margin:0 0 8px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
+      <p style="margin:0 0 18px;color:#444444;">${escapeHtml(paymentNote)}</p>
       <p style="margin:0 0 4px;font-size:13px;color:#666666;text-transform:uppercase;letter-spacing:0.08em;">Customer</p>
       <p style="margin:0 0 2px;"><strong>${escapeHtml(`${input.firstName} ${input.lastName}`)}</strong></p>
       <p style="margin:0 0 2px;"><a href="tel:${escapeHtml(input.phone)}" style="color:#111111;">${escapeHtml(input.phone)}</a></p>
       <p style="margin:0 0 2px;">${input.email ? `<a href="mailto:${escapeHtml(input.email)}" style="color:#111111;">${escapeHtml(input.email)}</a>` : "(no email)"}</p>
       <p style="margin:0 0 14px;color:#444444;">${escapeHtml(input.address)}</p>
       ${input.whatsappNote ? `<p style="margin:0;color:#666666;font-size:13px;">${escapeHtml(input.whatsappNote)}</p>` : ""}
+    `,
+  });
+
+  return { subject, text, html };
+}
+
+/** Branded one-to-one outreach from admin → customer (Email action on orders). */
+export function customerOutreachEmail(input: {
+  firstName: string;
+  orderNumber: string;
+  status: string;
+  lines: Line[];
+  totalNgn: number;
+  /** Admin-written message body (required for custom outreach). */
+  message: string;
+  paymentNote?: string;
+}): EmailContent {
+  const name = input.firstName.trim() || "there";
+  const label = statusLabel(input.status);
+  const message = input.message.trim();
+  const messageHtml = escapeHtml(message).replace(/\n/g, "<br />");
+  const footerNote =
+    "You’re receiving this because Thruxta Vitals contacted you about your order. Reply to this email if anything needs updating.";
+  const subject = `About your order ${input.orderNumber} | Thruxta Vitals`;
+  const text =
+    `${message}\n\n` +
+    `——\n` +
+    `Order reference: ${input.orderNumber}\n` +
+    `Status: ${label}\n` +
+    `${linesText(input.lines)}\n` +
+    `Total: ${formatNgn(input.totalNgn)}\n\n` +
+    `${footerNote}\n\n` +
+    `Kind regards,\n` +
+    `Thruxta Vitals Customer Service`;
+
+  const html = brandShell({
+    preheader: `Thruxta Vitals here about order ${input.orderNumber}.`,
+    title: "Message from Thruxta Vitals",
+    footerNote,
+    bodyHtml: `
+      <p style="margin:0 0 18px;color:#111111;line-height:1.6;">${messageHtml}</p>
+      <p style="margin:0 0 4px;font-size:13px;color:#666666;text-transform:uppercase;letter-spacing:0.08em;">Order reference</p>
+      <p style="margin:0 0 10px;font-size:18px;font-weight:700;">${escapeHtml(input.orderNumber)}</p>
+      <p style="margin:0 0 16px;">
+        <span style="display:inline-block;background:${BRAND_LIME};color:#111111;font-weight:700;padding:8px 12px;border-radius:999px;font-size:13px;">
+          ${escapeHtml(label)}
+        </span>
+      </p>
+      ${linesHtml(input.lines)}
+      <p style="margin:0 0 6px;font-size:16px;"><strong>Total ${escapeHtml(formatNgn(input.totalNgn))}</strong></p>
+      <p style="margin:0;color:#666666;font-size:13px;">Hello ${escapeHtml(name)} — reply to this email if anything needs updating.</p>
     `,
   });
 
