@@ -150,6 +150,33 @@ export function relatedPages(
   }).slice(0, 5);
 }
 
+export function relatedAdminPages(pathname: string): SuggestedPage[] {
+  const tokens = pathTokens(pathname);
+  const joined = tokens.join(" ");
+  const pages: SuggestedPage[] = [
+    { href: "/admin", label: "Orders", hint: "Checkouts and delivery" },
+    { href: "/admin/products", label: "Products", hint: "Price and stock" },
+    { href: "/admin/reviews", label: "Reviews", hint: "Approve and edit" },
+    { href: "/admin/emails", label: "Emails", hint: "Outbox" },
+    { href: "/admin/account", label: "Account", hint: "Login, 2FA, integrations" },
+    { href: "/admin/copy", label: "Site editor", hint: "Live preview and copy" },
+  ];
+
+  const ranked = pages
+    .map((page) => ({
+      page,
+      score:
+        scoreText(`${page.href} ${page.label} ${page.hint}`, tokens) +
+        (joined && page.href.includes(tokens[0] || "") ? 2 : 0),
+    }))
+    .sort((a, b) => b.score - a.score || a.page.label.localeCompare(b.page.label));
+
+  const boosted = ranked.filter((row) => row.score > 0).map((row) => row.page);
+  if (boosted.length >= 3) return boosted.slice(0, 5);
+  const seen = new Set(boosted.map((p) => p.href));
+  return [...boosted, ...pages.filter((p) => !seen.has(p.href))].slice(0, 5);
+}
+
 export function friendlyAttemptLabel(pathname: string): string {
   const cleaned = pathname.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
   if (cleaned === "/" || cleaned.length > 64) return "that page";
