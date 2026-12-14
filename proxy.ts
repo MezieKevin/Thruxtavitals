@@ -54,6 +54,8 @@ export async function proxy(request: NextRequest) {
   if (cors) return cors;
 
   const requestHeaders = new Headers(request.headers);
+  // Lets not-found / server components see the attempted path for related suggestions.
+  requestHeaders.set("x-thruxta-pathname", pathname);
   const rawCookie = request.cookies.get(ADMIN_COOKIE)?.value;
   const session = await readAdminSession(rawCookie);
   const isPublicPage = !pathname.startsWith("/admin") && !pathname.startsWith("/api");

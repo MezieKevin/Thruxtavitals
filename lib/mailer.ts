@@ -6,6 +6,7 @@ import type { EmailContent } from "@/lib/emailTemplates";
 import { logError, logFailure } from "@/lib/logError";
 import { isLocalRuntime, shouldSendOutbound } from "@/lib/runtimeEnv";
 import {
+  adminAccountOtpEmail,
   adminLoginAlertEmail,
   broadcastEmail,
   cartReminderEmail,
@@ -147,9 +148,56 @@ export type EmailKind =
   | "order_outreach"
   | "cart_remind"
   | "broadcast"
-  | "security_alert";
+  | "security_alert"
+  | "account_otp";
 
-export { adminLoginAlertEmail };
+export { adminAccountOtpEmail, adminLoginAlertEmail };
+
+const ACCOUNT_OTP_REDACTED_BODY =
+  "Account settings verification code was emailed. The code is omitted from this stored copy for security.";
+const ACCOUNT_OTP_REDACTED_HTML =
+  "<p>Account settings verification code was emailed. The code is omitted from this stored copy for security.</p>";
+
+/**
+ * Local: print OTP to the server terminal only (never email / API / outbox).
+ * Production: email the code, then scrub plaintext from EmailMessage so the admin outbox cannot leak it.
+ */
+export async function sendAccountOtp(input: {
+  to: string;
+  code: string;
+  minutes?: number;
+}): Promise<{ channel: "terminal" | "email" }> {
+  const minutes = input.minutes ?? 10;
+  if (isLocalRuntime()) {
+    console.info(
+      `[thruxta:account-otp] ${input.to} → ${input.code} (expires ~${minutes}m; local terminal only)`,
+    );
+    return { channel: "terminal" };
+  }
+
+  const content = adminAccountOtpEmail({ code: input.code, minutes });
+  const message = await prisma.emailMessage.create({
+    data: {
+      kind: "account_otp",
+      to: input.to,
+      subject: content.subject,
+      body: content.text,
+      html: content.html,
+    },
+  });
+  try {
+    await deliverEmail(message.id);
+  } finally {
+    await prisma.emailMessage.update({
+      where: { id: message.id },
+      data: {
+        body: ACCOUNT_OTP_REDACTED_BODY,
+        html: ACCOUNT_OTP_REDACTED_HTML,
+      },
+    });
+  }
+  return { channel: "email" };
+}
 
 export async function queueEmailMessage(input: {
   to: string;

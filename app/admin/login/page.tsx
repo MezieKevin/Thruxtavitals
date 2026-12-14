@@ -58,13 +58,13 @@ export default function AdminLoginPage() {
         body: { email, password, captchaToken },
         dedupeKey: "admin:login",
       });
-      if (data.requiresSetup) {
-        window.location.href = "/admin/setup";
-        return;
-      }
       if (data.requires2fa) {
         setStep("2fa");
         setPending(false);
+        return;
+      }
+      if (data.requiresSetup) {
+        window.location.href = "/admin/setup";
         return;
       }
       window.location.href = "/admin";

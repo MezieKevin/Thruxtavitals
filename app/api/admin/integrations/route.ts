@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { requireAccountUnlock } from "@/lib/accountReauth";
 import {
   APP_SETTING_KEYS,
   getAppSettings,
@@ -10,9 +10,11 @@ import {
 } from "@/lib/appSettings";
 import { writeAudit } from "@/lib/audit";
 import { guardWrite } from "@/lib/requestGuard";
-import { ADMIN_COOKIE, readAdminSession } from "@/lib/session";
 
 export async function GET() {
+  const gate = await requireAccountUnlock();
+  if (!gate.ok) return gate.response;
+
   const settings = await getAppSettings();
   const payload: Record<string, string | boolean> = {};
   for (const key of APP_SETTING_KEYS) {
@@ -32,6 +34,9 @@ export async function PATCH(request: Request) {
   const blocked = await guardWrite(request, "admin");
   if (blocked) return blocked;
 
+  const gate = await requireAccountUnlock();
+  if (!gate.ok) return gate.response;
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -49,10 +54,8 @@ export async function PATCH(request: Request) {
   }
 
   const { changedSecrets } = await setAppSettings(patch);
-  const jar = await cookies();
-  const session = await readAdminSession(jar.get(ADMIN_COOKIE)?.value);
   await writeAudit({
-    actor: session?.email || "admin",
+    actor: gate.admin.email,
     action: "admin.integrations.update",
     meta: {
       keys: touched,

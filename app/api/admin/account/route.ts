@@ -1,21 +1,15 @@
 import { compare, hash } from "bcryptjs";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { requireAccountUnlock } from "@/lib/accountReauth";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { guardWrite } from "@/lib/requestGuard";
-import { ADMIN_COOKIE, adminCookieOptions, readAdminSession, signAdminSession } from "@/lib/session";
-
-async function currentAdmin() {
-  const jar = await cookies();
-  const session = await readAdminSession(jar.get(ADMIN_COOKIE)?.value);
-  if (!session) return null;
-  return prisma.admin.findUnique({ where: { email: session.email } });
-}
+import { ADMIN_COOKIE, adminCookieOptions, signAdminSession } from "@/lib/session";
 
 export async function GET() {
-  const admin = await currentAdmin();
-  if (!admin) return NextResponse.json({ ok: false, error: "Sign in required" }, { status: 401 });
+  const gate = await requireAccountUnlock();
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
   return NextResponse.json({
     ok: true,
     email: admin.email,
@@ -27,8 +21,9 @@ export async function PATCH(request: Request) {
   const blocked = await guardWrite(request, "admin");
   if (blocked) return blocked;
 
-  const admin = await currentAdmin();
-  if (!admin) return NextResponse.json({ ok: false, error: "Sign in required" }, { status: 401 });
+  const gate = await requireAccountUnlock();
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   let body: {
     email?: unknown;

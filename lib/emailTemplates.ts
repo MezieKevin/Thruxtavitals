@@ -393,6 +393,39 @@ export function cartReminderEmail(input: {
   return { subject, text, html };
 }
 
+export function adminAccountOtpEmail(input: {
+  code: string;
+  minutes: number;
+}): EmailContent {
+  const footerNote =
+    "You’re receiving this because someone asked to open Account settings in Thruxta Vitals admin.";
+  const subject = "Your Account settings verification code";
+  const text =
+    `Account settings verification\n\n` +
+    `Use this code to open Account settings in the Thruxta Vitals admin:\n\n` +
+    `${input.code}\n\n` +
+    `This code expires in about ${input.minutes} minutes.\n` +
+    `If you did not request this, ignore this email and keep your admin password safe.\n\n` +
+    `${footerNote}\n\n` +
+    `Thruxta Vitals`;
+
+  const html = brandShell({
+    preheader: `Your verification code is ${input.code}`,
+    title: "Account settings code",
+    footerNote,
+    bodyHtml: `
+      <p style="margin:0 0 14px;">Use this code to open Account settings. It expires in about
+        <strong>${input.minutes}</strong> minutes.</p>
+      <p style="margin:0 0 16px;font-size:28px;letter-spacing:0.28em;font-weight:700;color:#111111;text-align:center;">
+        ${escapeHtml(input.code)}
+      </p>
+      <p style="margin:0;color:#444444;">If you did not request this, ignore this email.</p>
+    `,
+  });
+
+  return { subject, text, html };
+}
+
 export function adminLoginAlertEmail(input: {
   attemptedEmail: string;
   ip: string;

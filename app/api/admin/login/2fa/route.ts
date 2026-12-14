@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { guardWrite } from "@/lib/requestGuard";
+import { clearAccountUnlockOn } from "@/lib/accountReauth";
+import { adminRequiresSetup } from "@/lib/adminOnboarding";
 import {
   ADMIN_COOKIE,
   ADMIN_PENDING_COOKIE,
@@ -44,7 +46,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "That code is not valid" }, { status: 401 });
   }
 
-  const needsSetup = !admin.onboardingComplete;
+  const needsSetup = adminRequiresSetup(admin);
   const token = await signAdminSession(admin.email, { setupRequired: needsSetup });
   await writeAudit({ actor: admin.email, action: "admin.login.2fa_success", request });
   const response = NextResponse.json({
@@ -53,5 +55,6 @@ export async function POST(request: Request) {
   });
   response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions());
   response.cookies.set(ADMIN_PENDING_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  clearAccountUnlockOn(response);
   return response;
 }

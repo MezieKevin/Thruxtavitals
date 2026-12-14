@@ -13,6 +13,7 @@ import {
 } from "@/lib/rateLimit";
 import { guardWrite } from "@/lib/requestGuard";
 import { adminRequiresSetup } from "@/lib/adminOnboarding";
+import { clearAccountUnlockOn } from "@/lib/accountReauth";
 import {
   ADMIN_COOKIE,
   ADMIN_PENDING_COOKIE,
@@ -148,6 +149,20 @@ export async function POST(request: Request) {
 
   await Promise.all([clearRateLimit(keys.ip), clearRateLimit(keys.email)]);
 
+  // Authenticator on → ask for the app code on every login (before setup or desk access).
+  if (admin.totpEnabled && admin.totpSecret) {
+    const pending = await signAdminPending(admin.email);
+    const response = NextResponse.json({
+      ok: true,
+      requires2fa: true,
+      requiresSetup: adminRequiresSetup(admin),
+    });
+    response.cookies.set(ADMIN_PENDING_COOKIE, pending, adminPendingCookieOptions());
+    response.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+    clearAccountUnlockOn(response);
+    return response;
+  }
+
   if (adminRequiresSetup(admin)) {
     const token = await signAdminSession(admin.email, { setupRequired: true });
     await writeAudit({
@@ -162,14 +177,7 @@ export async function POST(request: Request) {
     });
     response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions());
     response.cookies.set(ADMIN_PENDING_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
-    return response;
-  }
-
-  if (admin.totpEnabled && admin.totpSecret) {
-    const pending = await signAdminPending(admin.email);
-    const response = NextResponse.json({ ok: true, requires2fa: true, requiresSetup: false });
-    response.cookies.set(ADMIN_PENDING_COOKIE, pending, adminPendingCookieOptions());
-    response.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+    clearAccountUnlockOn(response);
     return response;
   }
 
@@ -179,5 +187,6 @@ export async function POST(request: Request) {
   const response = NextResponse.json({ ok: true, requires2fa: false, requiresSetup: false });
   response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions());
   response.cookies.set(ADMIN_PENDING_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  clearAccountUnlockOn(response);
   return response;
 }

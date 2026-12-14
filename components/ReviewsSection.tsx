@@ -51,6 +51,7 @@ export async function ReviewsSection({
 
   return (
     <section
+      id="reviews"
       className="border-t border-black/10 bg-background px-4 py-16 sm:px-6 sm:py-20"
       aria-labelledby="reviews-heading"
     >
